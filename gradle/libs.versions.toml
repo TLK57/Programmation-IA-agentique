@@ -1,2 +1,8 @@
+[versions]
+korge = "3.4.0"
+
+[libraries]
+korge-core = { module = "com.soywiz.korlibs.korge2:korge", version.ref = "korge" }
+
 [plugins]
-korge = { id = "com.soywiz.korge", version = "3.4.0" }
+korge = { id = "com.soywiz.korge", version.ref = "korge" }
