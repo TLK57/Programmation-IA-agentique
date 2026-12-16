@@ -53,9 +53,8 @@ class GameController(
     }
 
     private fun resetWith(action: () -> Unit) {
-        val running = animation
         scope.launch {
-            running?.cancelAndJoin()
+            animation?.cancelAndJoin()
             action()
             closeEndScreen()
             refresh()
