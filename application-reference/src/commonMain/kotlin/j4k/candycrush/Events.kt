@@ -29,9 +29,9 @@ data class SwapTileEvent(val posA: Position, val posB: Position)
 data class DragTileEvent(val posA: Position, val posB: Position)
 
 /**
- * Triggered on game over - when level was not completed
+ * Triggered at the end of the level: [won] is true when all objectives are reached, false when no moves are left.
  */
-object GameOverEvent
+data class GameOverEvent(val won: Boolean)
 
 /**
  * Reloads the current level.

@@ -59,8 +59,11 @@ class LevelCheck(val level: Level, private val bus: EventBus) {
 
     private fun onScore(score: NewScoreEvent) {
         totalScore += score.score
-        if (failed() || reachedGoals()) {
-            bus.send(GameOverEvent)
+        // La victoire est prioritaire sur la défaite (EF-28)
+        if (reachedGoals()) {
+            bus.send(GameOverEvent(won = true))
+        } else if (failed()) {
+            bus.send(GameOverEvent(won = false))
         }
     }
 

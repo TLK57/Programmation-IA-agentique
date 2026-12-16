@@ -13,8 +13,16 @@ import j4k.candycrush.lib.*
 
 class GameOverComponent(bus: EventBus, res: Ressources, resolution: Resolution) : Container() {
 
+    // Titres distincts pour la victoire et la défaite (EF-30) ; les polices fournies n'ont pas d'accents
+    private val wonTitle = Container()
+    private val lostTitle = Container()
+
     init {
-        bus.register<GameOverEvent> { visible = true }
+        bus.register<GameOverEvent> {
+            wonTitle.visible = it.won
+            lostTitle.visible = !it.won
+            visible = true
+        }
         visible = false
         val center = resolution.center()
 
@@ -22,7 +30,10 @@ class GameOverComponent(bus: EventBus, res: Ressources, resolution: Resolution) 
         addChild(messageBox)
         val shadowCorrection = 10
         val textPos = Point(center.x - shadowCorrection, messageBox.pos.y)
-        textCentered(text = "Game Over", textSize = 64.0, font = res.fontCandy, center = textPos.top(80))
+        wonTitle.textCentered(text = "Bravo !", textSize = 64.0, font = res.fontCandy, center = textPos.top(80))
+        lostTitle.textCentered(text = "Perdu !", textSize = 64.0, font = res.fontCandy, center = textPos.top(80))
+        addChild(wonTitle)
+        addChild(lostTitle)
 
         addChild(CandyButton("Restart", ResetGameEvent, bus, res, textPos.top(200), this::hide))
         addChild(CandyButton("Next", ShuffleGameEvent, bus, res, textPos.top(310), this::hide))
