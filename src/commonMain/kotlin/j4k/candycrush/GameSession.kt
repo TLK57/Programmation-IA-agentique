@@ -61,10 +61,21 @@ class GameSession(
 
             val points = removedTiles.size * POINTS_PER_TILE * multiplier
             score += points
-            waves.add(WaveResult(removedTiles, multiplier, points))
+            val dropMoves = mechanics.dropAllToGround()
+            val insertMoves = mechanics.getNewTileMoves(nextTile)
+            mechanics.insert(insertMoves)
+            waves.add(
+                WaveResult(
+                    removedTiles = removedTiles,
+                    multiplier = multiplier,
+                    points = points,
+                    dropMoves = dropMoves,
+                    insertMoves = insertMoves,
+                    scoreTotal = score,
+                    objectives = objectives
+                )
+            )
 
-            mechanics.dropAllToGround()
-            mechanics.insert(mechanics.getNewTileMoves(nextTile))
             matches = findAllMatches()
             if (matches.isNotEmpty()) multiplier++
         }
@@ -125,7 +136,11 @@ class GameSession(
     data class WaveResult(
         val removedTiles: List<TileCell>,
         val multiplier: Int,
-        val points: Int
+        val points: Int,
+        val dropMoves: List<GameMechanics.Move> = emptyList(),
+        val insertMoves: List<GameMechanics.InsertMove> = emptyList(),
+        val scoreTotal: Int = 0,
+        val objectives: List<ObjectiveProgress> = emptyList()
     )
 
     private data class MatchLine(val horizontal: Boolean, val positions: List<Position>)
