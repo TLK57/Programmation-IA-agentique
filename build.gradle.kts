@@ -13,6 +13,9 @@ korge {
     exeBaseName = "Candy Crush"
     icon = File("icon/icon.png")
 
+    // Point d'entrée du jeu dans le paquet j4k.candycrush (ET-05)
+    jvmMainClassName = "j4k.candycrush.MainKt"
+
     // To enable all targets at once
     //targetAll()
 

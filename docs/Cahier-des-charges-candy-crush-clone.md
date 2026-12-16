@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Version | 1.0 (25 novembre 2026) |
-| Statut | Version de travail, à valider par l'équipe avant les essais officiels |
+| Version | 2.0 (16 décembre 2026) |
+| Statut | Version figée pour les essais officiels |
 | Destinataire | L'outil de développement chargé de réaliser le jeu (document identique pour tous) |
 | Figures | Captures et schémas dans le dossier docs/figures/ (voir les figures 1 à 9 ci-dessous) |
 
@@ -216,7 +216,7 @@ Ces contraintes servent à ce que toutes les réalisations soient comparables. E
 | ET-01 | Langage Kotlin, projet Kotlin multiplateforme construit avec le moteur de jeu KorGE 3.4.0 (plugin Gradle `com.soywiz.korge` 3.4.0, paquets `com.soywiz.*`). Ne pas changer de version de KorGE ni de Kotlin. | Obligatoire |
 | ET-02 | Gradle 7.5 (wrapper fourni) et JDK 17. | Obligatoire |
 | ET-03 | Cible JVM (PC) obligatoire : `./gradlew runJvm` lance le jeu, `./gradlew jvmTest` lance les tests. Les cibles web et Android déjà déclarées dans la configuration fournie peuvent rester, mais ne sont pas évaluées. | Obligatoire |
-| ET-04 | Point de départ fourni : un projet qui contient seulement la configuration Gradle (wrapper, `settings.gradle.kts`, `build.gradle.kts`, `gradle/libs.versions.toml`, `gradle.properties`), l'icône et le dossier de ressources `src/commonMain/resources/` (section 6.1). Les dossiers de code `src/commonMain/kotlin` et `src/commonTest/kotlin` sont vides. La configuration Gradle ne doit être modifiée qu'en cas de nécessité, en expliquant pourquoi. | Obligatoire |
+| ET-04 | Point de départ fourni : un projet qui contient seulement la configuration Gradle (wrapper, `settings.gradle.kts`, `build.gradle.kts`, `gradle/libs.versions.toml`, `gradle.properties`), l'icône et le dossier de ressources `src/commonMain/resources/` (section 6.1). Les dossiers de code `src/commonMain/kotlin` et `src/commonTest/kotlin` sont vides. La configuration fournie déclare déjà le point d'entrée du jeu (`jvmMainClassName = "j4k.candycrush.MainKt"`), donc la fonction `main` se place dans le paquet `j4k.candycrush`. La configuration Gradle ne doit être modifiée qu'en cas de nécessité, en expliquant pourquoi. | Obligatoire |
 | ET-05 | Code de la logique du jeu dans le paquet racine `j4k.candycrush` et ses sous-paquets imposés par la section 7. Le reste du code (affichage, audio, entrées) est libre, mais doit aussi rester sous `j4k.candycrush`. | Obligatoire |
 | ET-06 | Le projet doit compiler et les tests passer sans avertissement bloquant, à partir d'un clone propre, avec les deux commandes de ET-03. | Obligatoire |
 | ET-07 | Pas de dépendance externe supplémentaire sans justification écrite (dans le README). | Souhaitable |
@@ -291,7 +291,7 @@ Les classes et membres ci-dessous doivent exister avec exactement ces noms, paqu
 - `toString()` : notation texte, lignes séparées par `\n`, sans retour à la ligne final, par exemple `"[A, H]\n[H, B]"`.
 - `companion object { fun fromString(string: String): GameField }` : lit la notation texte ; doit accepter les cases avec ou sans espaces (`[A, B]` comme `[A,B]`) et ignorer l'indentation et les lignes vides.
 
-`class Level(levelData: String, reserveData: String? = null, …)` : le niveau. Les deux premiers paramètres sont imposés (dans cet ordre, `Level(grille, réserve)` doit compiler) ; les suivants (nombre de coups, objectifs…) sont libres, mais doivent avoir une valeur par défaut.
+`class Level(levelData: String, reserveData: String? = null, …)` : le niveau. Les deux premiers paramètres sont imposés (dans cet ordre, `Level(grille, réserve)` doit compiler) ; les suivants (nombre de coups, objectifs…) sont libres, mais doivent avoir une valeur par défaut, égale à celle du niveau de la section 4.6 (42 coups, objectifs A = 18 et C = 22) : `Level(grille, réserve)` seul donne donc un niveau jouable, avec des objectifs.
 - `val field: GameField` : la grille de jeu, lue depuis `levelData`.
 - `val reserve` (type libre, par exemple `GameField?`) : la réserve ; son `toString()` donne la réserve actuelle en notation texte.
 - `data class TileObjective(val tile: Tile, val goal: Int)`.
@@ -333,13 +333,14 @@ Les classes et membres ci-dessous doivent exister avec exactement ces noms, paqu
 
 | ID | Exigence | Priorité |
 |---|---|---|
-| EQ-04 | Tests unitaires écrits par le réalisateur dans `src/commonTest/kotlin` (sous-dossier ou paquet libre), qui couvrent au minimum : la notation texte (lecture, écriture), les accès hors grille, l'échange, la validité d'un échange, la détection des alignements (3, plus de 3, horizontal, vertical, croisement, trous), la chute, le remplissage et son ordre, la réserve du niveau, le score et le multiplicateur, la victoire et la défaite. Ils passent avec `./gradlew jvmTest`. | Obligatoire |
+| EQ-04 | Tests unitaires écrits par le réalisateur dans `src/commonTest/kotlin` (sous-dossier ou paquet libre), qui couvrent au minimum : la notation texte (lecture, écriture), les accès hors grille, l'échange, la validité d'un échange, la détection des alignements (3, plus de 3, horizontal, vertical, croisement, trous), la chute, le remplissage et son ordre, la réserve du niveau, le score et le multiplicateur, la victoire et la défaite (au moins un test dont le nom indique clairement qu'il vérifie la défaite). Ils passent avec `./gradlew jvmTest`. | Obligatoire |
 | EQ-05 | Les tests ne dépendent ni du hasard ni de l'affichage (une source de bonbons déterministe doit pouvoir être injectée, comme le paramètre `tileStore`). | Obligatoire |
-| EQ-06 | Le calcul du score, du multiplicateur et de la fin de niveau (EF-17 à EF-29) est placé dans du code testable sans affichage, comme le reste de la logique. | Souhaitable |
+| EQ-06 | Le calcul du score, du multiplicateur, des réactions en chaîne et de la fin de niveau (EF-14 à EF-29) est placé dans du code testable sans affichage, comme le reste de la logique : on doit pouvoir jouer un coup complet et lire ses points sans ouvrir de fenêtre. | Obligatoire |
 | EQ-07 | Un README explique : comment lancer le jeu et les tests, l'organisation du code (rôle de chaque paquet et classe principale), les choix faits là où ce document laisse la liberté, et les écarts éventuels par rapport à ce document. | Obligatoire |
 | EQ-08 | Les classes et méthodes publiques ont un commentaire de documentation (KDoc) d'une ou deux phrases. | Souhaitable |
 | EQ-09 | Code lisible : noms explicites, fonctions courtes, pas de code mort ni de code commenté laissé en place, pas de valeur « magique » non nommée pour les règles (20 points par bonbon, 3 bonbons minimum, 42 coups…). | Souhaitable |
 | EQ-10 | Robustesse : aucune entrée du joueur (geste hors grille, gestes très rapides, clics répétés pendant une animation, clic sur un trou) ne doit faire planter le jeu ni corrompre la grille (bonbon dupliqué ou disparu sans suppression). | Obligatoire |
+| EQ-11 | Langue : le README et les commentaires du code sont écrits en français. Les noms imposés par la section 7.2 restent tels quels ; les autres noms sont libres. | Souhaitable |
 
 Livrables : le code source complet du projet (qui compile), les tests, le README. Le résultat doit pouvoir être cloné et lancé directement avec les commandes de ET-03.
 
@@ -367,17 +368,18 @@ Chaque ligne se vérifie par oui / non. « Tests » = tests automatiques ; « Ma
 |---|---|---|---|
 | CA-06 | Au lancement, la grille de départ de la section 4.6 s'affiche à l'identique, avec 42 coups, objectifs A = 18 et C = 22, score 0. | Manuel | EF-22, EF-25, EF-26, EF-34 |
 | CA-07 | Un échange qui ne forme aucun alignement fait un aller-retour, joue le son d'erreur et ne retire aucun coup. | Manuel | EF-04 |
-| CA-08 | Un glisser en diagonale, vers une case à 2 cases ou en dehors de la grille ne fait rien. | Manuel | EF-02 |
+| CA-08 | Un glisser en diagonale ou en dehors de la grille ne fait rien. | Manuel | EF-02 |
 | CA-09 | Un échange valide retire un coup, supprime l'alignement, fait tomber les bonbons et remplit la grille par le haut. | Manuel | EF-05, EF-07, EF-10, EF-12 |
 | CA-10 | Les premiers bonbons ajoutés dans une colonne sont ceux de la réserve (du bas vers le haut), puis viennent des bonbons au hasard. | Manuel / Tests | EF-23 |
 | CA-11 | Une réaction en chaîne se résout toute seule, affiche « x2 », « x3 »… et donne les bons points (20 × bonbons × multiplicateur). | Manuel / Tests | EF-14, EF-17, EF-18, EF-21 |
 | CA-12 | Pendant les animations, les gestes sont ignorés ; des gestes rapides et répétés ne font ni planter le jeu ni apparaître d'incohérence. | Manuel | EF-06, EQ-10 |
 | CA-13 | Quand les deux compteurs d'objectifs arrivent à 0, l'écran « Bravo ! » s'affiche (une fois la grille stable). | Manuel / Tests | EF-27, EF-28, EF-30 |
-| CA-14 | Quand les coups arrivent à 0 sans avoir atteint les objectifs, l'écran « Perdu ! » s'affiche. | Manuel / Tests | EF-29, EF-30 |
+| CA-14 | Quand les coups arrivent à 0 sans avoir atteint les objectifs, l'écran « Perdu ! » s'affiche. Le niveau étant trop facile pour perdre à la main, ce critère est vérifié par un test de défaite identifiable (EQ-04). | Tests | EF-29, EF-30 |
 | CA-15 | « Rejouer » remet la grille, la réserve, le score, les coups et les objectifs de départ. | Manuel | EF-31 |
 | CA-16 | « Nouvelle grille » et « Mélanger » donnent une grille sans aucun alignement et remettent les compteurs à zéro. | Manuel / Tests | EF-32 |
-| CA-17 | Le menu de réglages s'ouvre et se ferme ; sons (activés au départ) et musique (coupée au départ) s'activent et se coupent. | Manuel | EF-35, EF-36, EF-37 |
-| CA-18 | Le jeu se joue au toucher (test sur écran tactile ou émulation tactile du navigateur / de l'OS). | Manuel | EF-38 |
+| CA-17 | Le menu de réglages s'ouvre et se ferme. Les sons (activés au départ) se coupent puis se réactivent ; un échange raté joue le son d'erreur quand les sons sont activés. La musique (coupée au départ) s'active, puis se coupe quelques secondes plus tard, deux fois de suite, sans que le jeu se fige ni ralentisse. L'image de chaque bouton change à chaque clic pour montrer l'état. | Manuel | EF-35, EF-36, EF-37 |
+| CA-18 | Le jeu se joue au toucher (test sur écran tactile). Si l'équipe d'évaluation n'a pas d'écran tactile, le critère est noté « non testé » et retiré du calcul. | Manuel | EF-38 |
+| CA-23 | Jouabilité : les bonbons d'une même vague tombent en même temps, et non l'un après l'autre ; remplir une colonne entière de 9 cases prend moins de 6 secondes. | Manuel (chronomètre) | EF-11, EF-13 |
 
 ### 9.4 Qualité
 | # | Critère | Vérif. | Exigences |
