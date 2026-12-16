@@ -4,16 +4,21 @@ import com.soywiz.korge.Korge
 import com.soywiz.korio.file.std.resourcesVfs
 import com.soywiz.korge.input.onClick
 import com.soywiz.korge.input.onDown
+import com.soywiz.korge.input.onMove
+import com.soywiz.korge.input.onOut
+import com.soywiz.korge.input.onOver
 import com.soywiz.korge.input.onUp
 import com.soywiz.korge.view.*
 import com.soywiz.korau.sound.*
 import com.soywiz.korim.bitmap.sliceWithSize
+import com.soywiz.korim.bitmap.slice
 import com.soywiz.korim.format.readBitmap
 import com.soywiz.korim.font.readBitmapFont
 import j4k.candycrush.math.PositionGrid.Position
 import j4k.candycrush.model.Level
 import j4k.candycrush.model.Tile
 import kotlinx.coroutines.delay
+import kotlin.math.floor
 
 /** Point d'entrée du jeu Candy Crush. */
 suspend fun main() = Korge(
@@ -42,14 +47,24 @@ suspend fun main() = Korge(
     val musicOffTexture = resourcesVfs["images/gui_music_off.png"].readBitmap()
     val shuffleTexture = resourcesVfs["images/gui_shuffle.png"].readBitmap()
     val restartTexture = resourcesVfs["images/gui_restart.png"].readBitmap()
+    val settingsHoverTexture = resourcesVfs["images/gui_settings_hover.png"].readBitmap()
+    val settingsClickTexture = resourcesVfs["images/gui_settings_on.png"].readBitmap()
+    val shuffleHoverTexture = resourcesVfs["images/gui_shuffle_hover.png"].readBitmap()
+    val shuffleClickTexture = resourcesVfs["images/gui_shuffle_click.png"].readBitmap()
+    val restartHoverTexture = resourcesVfs["images/gui_restart_hover.png"].readBitmap()
+    val restartClickTexture = resourcesVfs["images/gui_restart_click.png"].readBitmap()
     val movesTexture = resourcesVfs["images/text_arrows_move.png"].readBitmap()
     val messageTexture = resourcesVfs["images/message_box.9.png"].readBitmap()
     val buttonTexture = resourcesVfs["images/button.9.png"].readBitmap()
     val music = resourcesVfs["music/monkey_drama.mp3"].readMusic()
+    val secondMusic = resourcesVfs["music/monkey_island_puzzler.mp3"].readMusic()
+    val musicTracks = listOf(music, secondMusic)
     val effects = listOf("clear", "wrong_move", "multi_2", "multi_3", "multi_4", "multi_5", "multi_6")
         .associateWith { resourcesVfs["sounds/$it.mp3"].readSound() }
+    val dropSound = resourcesVfs["sounds/drop_ground.mp3"].readSound()
     val playingEffects = mutableListOf<SoundChannel>()
     var musicChannel: SoundChannel? = null
+    var musicGeneration = 0
 
     val startingField = """
         [D,B,A,B,D]
@@ -72,12 +87,20 @@ suspend fun main() = Korge(
     var settingsOpen = false
     var locked = false
     var dragStart: Position? = null
+    var dragOriginX = 0.0
+    var dragOriginY = 0.0
     val gridX = (VIRTUAL_WIDTH - GRID_COLUMNS * CELL_SIZE) / 2.0
     val grid = container { xy(gridX, GRID_TOP.toDouble()) }
     val hud = container()
     val candyViews = mutableMapOf<Position, Image>()
+    val effectsLayer = container()
+    var shownScore = session.score
+    var shownMoves = session.remainingMoves
+    var shownObjectives = session.level.objectives.associate { it.tile to session.remainingFor(it.tile) }
     lateinit var refresh: () -> Unit
     lateinit var showSettings: () -> Unit
+    lateinit var showHud: () -> Unit
+    lateinit var showEndScreen: () -> Unit
 
     fun drawGrid() {
         grid.removeChildren()
@@ -94,47 +117,92 @@ suspend fun main() = Korge(
         }
     }
 
-    showSettings = {
-        fun button(texture: com.soywiz.korim.bitmap.Bitmap, y: Int): Image =
-            hud.image(texture).xy(710, y).size(65, 65)
+    fun button(
+        texture: com.soywiz.korim.bitmap.Bitmap,
+        hoverTexture: com.soywiz.korim.bitmap.Bitmap,
+        clickTexture: com.soywiz.korim.bitmap.Bitmap,
+        x: Int,
+        y: Int
+    ): Image {
+        val view = hud.image(texture).xy(x, y).size(65, 65)
+        view.onOver { view.bitmap = hoverTexture.slice() }
+        view.onOut { view.bitmap = texture.slice() }
+        view.onDown { view.bitmap = clickTexture.slice() }
+        view.onUp { view.bitmap = hoverTexture.slice() }
+        return view
+    }
 
-        button(if (soundEnabled) soundOnTexture else soundOffTexture, 250).onClick {
+    showSettings = {
+        button(
+            if (soundEnabled) soundOnTexture else soundOffTexture,
+            if (soundEnabled) soundOnTexture else soundOffTexture,
+            if (soundEnabled) soundOnTexture else soundOffTexture,
+            710,
+            250
+        ).onClick {
             soundEnabled = !soundEnabled
             if (!soundEnabled) {
                 playingEffects.forEach { it.stop() }
                 playingEffects.clear()
             }
-            refresh()
+            showHud()
         }
-        button(if (musicEnabled) musicOnTexture else musicOffTexture, 325).onClick {
+        button(
+            if (musicEnabled) musicOnTexture else musicOffTexture,
+            if (musicEnabled) musicOnTexture else musicOffTexture,
+            if (musicEnabled) musicOnTexture else musicOffTexture,
+            710,
+            325
+        ).onClick {
             musicEnabled = !musicEnabled
-            if (musicEnabled) musicChannel = music.play() else musicChannel?.stop()
-            refresh()
+            musicGeneration++
+            val generation = musicGeneration
+            if (!musicEnabled) {
+                musicChannel?.stop()
+                musicChannel = null
+            }
+            showHud()
+            if (musicEnabled) {
+                var trackIndex = 0
+                while (musicEnabled && generation == musicGeneration) {
+                    val channel = musicTracks[trackIndex].play()
+                    musicChannel = channel
+                    while (musicEnabled && generation == musicGeneration && channel.current < channel.total) {
+                        delay(MUSIC_POLL_MILLIS)
+                    }
+                    if (musicEnabled && generation == musicGeneration) {
+                        trackIndex = (trackIndex + 1) % musicTracks.size
+                    }
+                }
+            }
         }
-        button(shuffleTexture, 400).onClick {
+        button(shuffleTexture, shuffleHoverTexture, shuffleClickTexture, 710, 400).onClick {
+            if (locked) return@onClick
             session.shuffle()
             refresh()
         }
-        button(restartTexture, 475).onClick {
+        button(restartTexture, restartHoverTexture, restartClickTexture, 710, 475).onClick {
+            if (locked) return@onClick
             session.restart()
             refresh()
         }
     }
 
-    fun showHud() {
+    showHud = {
         hud.removeChildren()
         hud.image(movesTexture).xy(30, 30).size(55, 55)
-        hud.text(session.remainingMoves.toString(), textSize = 34.0, font = smallFont).xy(92, 40)
+        hud.text(shownMoves.toString(), textSize = 34.0, font = smallFont).xy(92, 40)
         session.level.objectives.forEachIndexed { index, objective ->
             val sprite = candyImages[objective.tile]
             if (sprite != null) {
                 hud.image(sprite).xy(35 + index * 155, 95).size(48, 48)
-                hud.text(session.remainingFor(objective.tile).toString(), textSize = 34.0, font = smallFont)
+                hud.text((shownObjectives[objective.tile] ?: 0).toString(), textSize = 34.0, font = smallFont)
                     .xy(90 + index * 155, 100)
             }
         }
-        hud.text("SCORE ${session.score}", textSize = 37.0, font = font).xy(500, 35)
-        hud.image(settingsTexture).xy(710, 175).size(65, 65).onClick {
+        hud.text("SCORE $shownScore", textSize = 37.0, font = font).xy(500, 35)
+        button(settingsTexture, settingsHoverTexture, settingsClickTexture, 710, 175).onClick {
+            if (locked) return@onClick
             settingsOpen = !settingsOpen
             refresh()
         }
@@ -142,12 +210,18 @@ suspend fun main() = Korge(
     }
 
     refresh = {
+        shownScore = session.score
+        shownMoves = session.remainingMoves
+        shownObjectives = session.level.objectives.associate { it.tile to session.remainingFor(it.tile) }
         drawGrid()
         showHud()
     }
 
     suspend fun playEffect(file: String) {
-        if (soundEnabled) effects[file]?.play()?.let { playingEffects += it }
+        if (soundEnabled) {
+            playingEffects.removeAll { it.current >= it.total }
+            effects[file]?.play()?.let { playingEffects += it }
+        }
     }
 
     suspend fun animateSwap(a: Position, b: Position, keepSwapped: Boolean) {
@@ -187,9 +261,147 @@ suspend fun main() = Korge(
             views.forEach { it.alpha = alpha }
             delay(ANIMATION_FRAME_MILLIS)
         }
+        positions.forEach { position -> candyViews.remove(position)?.removeFromParent() }
     }
 
-    fun showEndScreen() {
+    suspend fun animateDrop(moves: List<Move>) {
+        val occupancy = candyViews.toMutableMap()
+        val startingPositions = mutableMapOf<Image, Position>()
+        val endingPositions = mutableMapOf<Image, Position>()
+        moves.forEach { move ->
+            val candy = occupancy.remove(move.tile) ?: return@forEach
+            if (candy !in startingPositions) startingPositions[candy] = move.tile
+            occupancy[move.target] = candy
+            endingPositions[candy] = move.target
+        }
+        val longestDrop = startingPositions.keys.maxOfOrNull { candy ->
+            kotlin.math.abs(endingPositions.getValue(candy).row - startingPositions.getValue(candy).row)
+        } ?: 0
+        val steps = longestDrop * DROP_STEPS_PER_ROW
+        for (step in 1..steps) {
+            startingPositions.forEach { (candy, from) ->
+                val to = endingPositions.getValue(candy)
+                val progress = step.toDouble() / steps
+                candy.x = tileX(from.column) + (tileX(to.column) - tileX(from.column)) * progress
+                candy.y = tileY(from.row) + (tileY(to.row) - tileY(from.row)) * progress
+            }
+            delay(ANIMATION_FRAME_MILLIS)
+        }
+        candyViews.clear()
+        candyViews.putAll(occupancy)
+    }
+
+    suspend fun animateInsertions(insertions: List<InsertMove>) {
+        val countsByColumn = insertions.groupingBy { it.target.column }.eachCount()
+        val insertIndex = mutableMapOf<Int, Int>()
+        val startingRows = mutableMapOf<Image, Double>()
+        val targetRows = mutableMapOf<Image, Int>()
+        val views = mutableListOf<Image>()
+        insertions.forEach { insertion ->
+            val column = insertion.target.column
+            val count = countsByColumn.getValue(column)
+            val indexFromBottom = insertIndex[column] ?: 0
+            insertIndex[column] = indexFromBottom + 1
+            val startRow = -(count - indexFromBottom).toDouble()
+            val sprite = candyImages[insertion.tile] ?: return@forEach
+            val view = grid.image(sprite).xy(
+                tileX(column),
+                tileY(startRow.toInt())
+            ).size(CELL_SIZE * 0.85, CELL_SIZE * 0.85)
+            view.alpha = 0.0
+            candyViews[insertion.target] = view
+            startingRows[view] = startRow
+            targetRows[view] = insertion.target.row
+            views += view
+        }
+        val longestDrop = views.maxOfOrNull { targetRows.getValue(it) - startingRows.getValue(it) } ?: 0.0
+        val steps = (longestDrop * FILL_STEPS_PER_ROW).toInt().coerceAtLeast(1)
+        for (step in 1..steps) {
+            views.forEach { candy ->
+                val distance = targetRows.getValue(candy) - startingRows.getValue(candy)
+                val progress = (step.toDouble() / (distance * FILL_STEPS_PER_ROW)).coerceAtMost(1.0)
+                candy.y = tileY(startingRows.getValue(candy)) +
+                    (tileY(targetRows.getValue(candy)) - tileY(startingRows.getValue(candy))) * progress
+                candy.alpha = progress
+            }
+            delay(ANIMATION_FRAME_MILLIS)
+        }
+    }
+
+    suspend fun showWaveMessages(wave: WaveResult) {
+        val centerColumn = wave.removed.map { it.column }.average()
+        val centerRow = wave.removed.map { it.row }.average()
+        val pointsLabel = effectsLayer.text("+${wave.points}", textSize = 40.0, font = font).xy(
+            gridX + centerColumn * CELL_SIZE,
+            GRID_TOP + centerRow * CELL_SIZE
+        )
+        val comboLabel = if (wave.multiplier > 1) {
+            effectsLayer.text("x${wave.multiplier}", textSize = 64.0, font = font).xy(570, 110)
+        } else {
+            null
+        }
+        val duration = if (comboLabel == null) POINTS_ANIMATION_STEPS else COMBO_ANIMATION_STEPS
+        for (step in 1..duration) {
+            val pointsProgress = (step.toDouble() / POINTS_ANIMATION_STEPS).coerceAtMost(1.0)
+            pointsLabel.y = GRID_TOP + centerRow * CELL_SIZE - POINTS_RISE_PIXELS * pointsProgress
+            pointsLabel.alpha = 1.0 - pointsProgress
+            comboLabel?.alpha = (1.0 - step.toDouble() / COMBO_ANIMATION_STEPS).coerceAtLeast(0.0)
+            delay(ANIMATION_FRAME_MILLIS)
+        }
+        pointsLabel.removeFromParent()
+        comboLabel?.removeFromParent()
+    }
+
+    suspend fun processDrop(end: Position) {
+        val start = dragStart
+        dragStart = null
+        if (locked || session.state != GameState.PLAYING || start == null) return
+        val deltaX = kotlin.math.abs(start.column - end.column)
+        val deltaY = kotlin.math.abs(start.row - end.row)
+        if (end.column !in 0 until GRID_COLUMNS || end.row !in 0 until GRID_ROWS ||
+            deltaX + deltaY != 1
+        ) return
+
+        locked = true
+        val containsCandies = session.level.field[start].isTile() && session.level.field[end].isTile()
+        try {
+            if (!containsCandies) return
+            if (!GameMechanics(session.level.field).isSwapAllowed(start, end)) {
+                animateSwap(start, end, keepSwapped = false)
+                playEffect("wrong_move")
+                return
+            }
+
+            animateSwap(start, end, keepSwapped = true)
+            val turn = session.playSwap(start, end)
+            shownMoves = turn.remainingMoves
+            showHud()
+            turn.waves.forEachIndexed { index, wave ->
+                animateRemoval(wave.removed)
+                shownScore = wave.scoreAfterWave
+                shownObjectives = wave.remainingObjectives
+                showHud()
+                playEffect(
+                    if (index == 0) "clear"
+                    else "multi_${wave.multiplier.coerceAtMost(MAX_COMBO_SOUND_LEVEL)}"
+                )
+                animateDrop(wave.dropMoves)
+                if (wave.dropMoves.isNotEmpty() && soundEnabled) {
+                    playingEffects += dropSound.play()
+                }
+                animateInsertions(wave.insertions)
+                showWaveMessages(wave)
+            }
+            shownScore = turn.score
+            shownObjectives = session.level.objectives.associate { it.tile to session.remainingFor(it.tile) }
+            showHud()
+            if (session.state != GameState.PLAYING) showEndScreen()
+        } finally {
+            locked = false
+        }
+    }
+
+    showEndScreen = {
         val panel = container()
         panel.image(messageTexture).xy(115, 500).size(580, 350)
         val title = if (session.state == GameState.WON) "Bravo !" else "Perdu !"
@@ -214,46 +426,27 @@ suspend fun main() = Korge(
     grid.onDown { event ->
         if (!locked && session.state == GameState.PLAYING) {
             val point = event.currentPosLocal
-            val position = Position((point.x / CELL_SIZE).toInt(), (point.y / CELL_SIZE).toInt())
+            dragOriginX = point.x
+            dragOriginY = point.y
+            val position = gridPosition(point.x, point.y)
             dragStart = position.takeIf {
                 it.column in 0 until GRID_COLUMNS && it.row in 0 until GRID_ROWS
             }
         }
     }
-    grid.onUp { event ->
-        val start = dragStart
-        dragStart = null
-        if (locked || session.state != GameState.PLAYING || start == null) return@onUp
-        val point = event.currentPosLocal
-        val end = Position((point.x / CELL_SIZE).toInt(), (point.y / CELL_SIZE).toInt())
-        val deltaX = kotlin.math.abs(start.column - end.column)
-        val deltaY = kotlin.math.abs(start.row - end.row)
-        if (end.column !in 0 until GRID_COLUMNS || end.row !in 0 until GRID_ROWS ||
-            deltaX + deltaY != 1
-        ) return@onUp
-
-        locked = true
-        val containsCandies = session.level.field[start].isTile() && session.level.field[end].isTile()
-        try {
-            if (!containsCandies) return@onUp
-            val allowed = GameMechanics(session.level.field).isSwapAllowed(start, end)
-            if (!allowed) {
-                animateSwap(start, end, keepSwapped = false)
-                playEffect("wrong_move")
-            } else {
-                animateSwap(start, end, keepSwapped = true)
-                val turn = session.playSwap(start, end)
-                if (turn.waves.isNotEmpty()) animateRemoval(turn.waves.first().removed)
-                playEffect("clear")
-                turn.waves.drop(1).forEach { wave ->
-                    playEffect("multi_${wave.multiplier.coerceAtMost(MAX_COMBO_SOUND_LEVEL)}")
-                }
-                refresh()
-                if (session.state != GameState.PLAYING) showEndScreen()
+    grid.onMove { event ->
+        if (dragStart != null) {
+            val point = event.currentPosLocal
+            if (kotlin.math.abs(point.x - dragOriginX) >= CELL_SIZE ||
+                kotlin.math.abs(point.y - dragOriginY) >= CELL_SIZE
+            ) {
+                processDrop(gridPosition(point.x, point.y))
             }
-        } finally {
-            locked = false
         }
+    }
+    grid.onUp { event ->
+        val point = event.currentPosLocal
+        processDrop(gridPosition(point.x, point.y))
     }
 }
 
@@ -268,3 +461,16 @@ private const val SWAP_ANIMATION_STEPS = 6
 private const val REMOVE_ANIMATION_STEPS = 8
 private const val ANIMATION_FRAME_MILLIS = 25L
 private const val MAX_COMBO_SOUND_LEVEL = 6
+private const val DROP_STEPS_PER_ROW = 20
+private const val FILL_STEPS_PER_ROW = 10
+private const val POINTS_ANIMATION_STEPS = 40
+private const val COMBO_ANIMATION_STEPS = 60
+private const val POINTS_RISE_PIXELS = 60
+private const val MUSIC_POLL_MILLIS = 100L
+
+private fun tileX(column: Int): Double = column * CELL_SIZE + CELL_SIZE * 0.075
+
+private fun tileY(row: Number): Double = row.toDouble() * CELL_SIZE + CELL_SIZE * 0.075
+
+private fun gridPosition(x: Double, y: Double): Position =
+    Position(floor(x / CELL_SIZE).toInt(), floor(y / CELL_SIZE).toInt())

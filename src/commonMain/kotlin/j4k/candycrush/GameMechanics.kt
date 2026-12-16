@@ -11,6 +11,7 @@ data class Move(val target: Position, val tile: Position)
 
 /** Insertion d'un nouveau bonbon, ordonnée du bas vers le haut. */
 data class InsertMove(val target: Position, val tile: Tile) : Comparable<InsertMove> {
+    /** Compare deux insertions du bas vers le haut, puis de gauche à droite. */
     override fun compareTo(other: InsertMove): Int =
         compareValuesBy(this, other, { -it.target.row }, { it.target.column })
 }

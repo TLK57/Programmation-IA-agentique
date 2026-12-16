@@ -31,8 +31,13 @@ class Row {
     /** Renvoie le nombre de cases de la ligne. */
     fun size(): Int = tiles.size
 
+    /** Compare cette ligne au contenu d'une autre ligne. */
     override fun equals(other: Any?): Boolean = other is Row && tiles == other.tiles
+
+    /** Renvoie un hash cohérent avec l'égalité par contenu. */
     override fun hashCode(): Int = tiles.hashCode()
+
+    /** Renvoie la notation texte des cases de cette ligne. */
     override fun toString(): String = tiles.joinToString(prefix = "[", postfix = "]", separator = ", ") {
         it.shortName()
     }

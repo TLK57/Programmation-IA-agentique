@@ -1,6 +1,7 @@
 package j4k.candycrush.math
 
 import com.soywiz.korma.geom.Point
+import kotlin.math.floor
 
 /** Convertit des coordonnées de cases en coordonnées pixels et inversement. */
 class PositionGrid(
@@ -23,7 +24,10 @@ class PositionGrid(
 
     /** Renvoie la case qui contient le pixel indiqué. */
     fun getField(posX: Int, posY: Int): Position =
-        Position((posX - x) / tileSize, (posY - y) / tileSize)
+        Position(
+            floor((posX - x).toDouble() / tileSize).toInt(),
+            floor((posY - y).toDouble() / tileSize).toInt()
+        )
 
     /** Vérifie qu'une position de case appartient à la grille. */
     fun isOnGrid(pos: Position): Boolean =

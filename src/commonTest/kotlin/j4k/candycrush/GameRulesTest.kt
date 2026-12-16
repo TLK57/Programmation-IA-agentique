@@ -14,7 +14,9 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
+/** Vérifie le contrat du modèle, des règles de jeu et de la session. */
 class GameRulesTest {
+    /** Vérifie la notation de grille, les conversions de cases et les lectures hors limites. */
     @Test
     fun `notation texte et acces hors grille`() {
         val field = GameField.fromString(
@@ -35,6 +37,7 @@ class GameRulesTest {
         assertEquals("O", Tile.OutOfSpace.shortName())
     }
 
+    /** Vérifie les lignes modifiables et l'indépendance des copies de grille. */
     @Test
     fun `ligne modifiable et copie independante`() {
         val field = GameField.fromString("[A, H]\n[B, C]")
@@ -48,6 +51,7 @@ class GameRulesTest {
         assertEquals(Row(Tile.A, Tile.E).hashCode(), field[0].hashCode())
     }
 
+    /** Vérifie les échanges directs et la validation sans effet de bord. */
     @Test
     fun `echange valide et invalide sans effet de verification`() {
         val field = GameField.fromString("[A, B, A]\n[B, A, C]\n[C, B, A]")
@@ -62,6 +66,7 @@ class GameRulesTest {
         assertEquals(Tile.A, field[1, 0])
     }
 
+    /** Vérifie les suites de trois, plus longues, croisées, verticales et interrompues par un trou. */
     @Test
     fun `alignements horizontaux verticaux longs croises et trous`() {
         val field = GameField.fromString(
@@ -88,6 +93,7 @@ class GameRulesTest {
             .getHorizontalSurroundings(Position(4, 0)).size)
     }
 
+    /** Vérifie la gravité et le remplissage déterministe du bas vers le haut. */
     @Test
     fun `chute conserve ordre et remplit du bas vers le haut`() {
         val field = GameField.fromString("[A, H]\n[H, H]\n[C, A]\n[D, B]")
@@ -107,26 +113,30 @@ class GameRulesTest {
         assertEquals("[B, E]\n[A, E]\n[C, A]\n[D, B]", field.toString())
     }
 
+    /** Vérifie l'ordre de consommation et le compactage de la réserve. */
     @Test
     fun `reserve distribue les bonbons du bas vers le haut`() {
-        val level = Level("[A, B]\n[B, A]", "[B, D]\n[A, C]")
+        val level = Level("[A, B, C, D]", "[B,D,E,A]\n[A,B,D,E]")
         assertEquals(Tile.A, level.getNextTile(0))
         assertEquals(Tile.B, level.getNextTile(0))
-        assertEquals("[H, D]\n[H, C]", level.reserve.toString())
+        assertEquals("[H, D, E, A]\n[H, B, D, E]", level.reserve.toString())
         assertEquals(42, level.initialMoves)
         assertEquals(listOf(TileObjective(Tile.A, 18), TileObjective(Tile.C, 22)), level.objectives)
     }
 
+    /** Vérifie les conversions entre pixels et positions de cases. */
     @Test
     fun `position grille convertit pixels et positions`() {
         val grid = PositionGrid(x = 10, y = 20, columns = 5, rows = 9, tileSize = 100)
         assertEquals(210.0, grid.getPosition(2, 3).x)
         assertEquals(320.0, grid.getPosition(2, 3).y)
         assertEquals(Position(2, 3), grid.getField(239, 329))
+        assertEquals(Position(-1, -1), grid.getField(9, 19))
         assertTrue(grid.isOnGrid(Position(4, 8)))
         assertFalse(grid.isOnGrid(Position(5, 8)))
     }
 
+    /** Vérifie le score et la victoire une fois un coup résolu. */
     @Test
     fun `score multiplicateur et victoire apres coup complet`() {
         val level = Level(
@@ -148,6 +158,7 @@ class GameRulesTest {
         assertEquals(GameState.WON, session.state)
     }
 
+    /** Vérifie le multiplicateur appliqué aux alignements simultanés. */
     @Test
     fun `multiplicateur double les alignements formes simultanement`() {
         val level = Level(
@@ -165,6 +176,7 @@ class GameRulesTest {
         assertEquals(240, session.score)
     }
 
+    /** Vérifie les réactions en chaîne, leur multiplicateur et leur historique d'animation. */
     @Test
     fun `reaction en chaine augmente le multiplicateur et le score`() {
         val level = Level(
@@ -181,9 +193,12 @@ class GameRulesTest {
         assertEquals(2, result.waves[1].multiplier)
         assertEquals(3, result.waves[0].removed.size)
         assertEquals(3, result.waves[1].removed.size)
+        assertEquals(Tile.A, result.waves.first().insertions.first().tile)
+        assertEquals(180, result.waves.last().scoreAfterWave)
         assertEquals(180, session.score)
     }
 
+    /** Vérifie explicitement la défaite lorsque le dernier coup ne suffit pas aux objectifs. */
     @Test
     fun `defeat arrive lorsque le dernier coup est depense sans objectif atteint`() {
         val level = Level(
@@ -200,6 +215,7 @@ class GameRulesTest {
         assertEquals(GameState.LOST, session.state)
     }
 
+    /** Vérifie le mélange sans alignements et la restauration du niveau initial. */
     @Test
     fun `melanger retire les alignements et recommencer restaure le niveau`() {
         val level = Level("[A,B,C]\n[C,D,E]\n[E,A,B]", initialMoves = 2)

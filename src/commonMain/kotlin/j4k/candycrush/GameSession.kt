@@ -9,7 +9,15 @@ import j4k.candycrush.model.Tile
 enum class GameState { PLAYING, WON, LOST }
 
 /** Résumé d'une vague de suppression et de ses points. */
-data class WaveResult(val removed: List<Position>, val points: Int, val multiplier: Int)
+data class WaveResult(
+    val removed: List<Position>,
+    val points: Int,
+    val multiplier: Int,
+    val dropMoves: List<Move>,
+    val insertions: List<InsertMove>,
+    val scoreAfterWave: Int,
+    val remainingObjectives: Map<Tile, Int>
+)
 
 /** Résultat d'un échange et de toutes les vagues qu'il déclenche. */
 data class TurnResult(
@@ -66,10 +74,18 @@ class GameSession(
             }
             val points = removed.size * POINTS_PER_TILE * multiplier
             score += points
-            waves += WaveResult(removed, points, multiplier)
-            mechanics.dropAllToGround()
+            val dropMoves = mechanics.dropAllToGround()
             val insertions = mechanics.getNewTileMoves { column -> tileStore?.invoke(column) ?: level.getNextTile(column) }
             mechanics.insert(insertions)
+            waves += WaveResult(
+                removed = removed,
+                points = points,
+                multiplier = multiplier,
+                dropMoves = dropMoves,
+                insertions = insertions,
+                scoreAfterWave = score,
+                remainingObjectives = level.objectives.associate { it.tile to remainingFor(it.tile) }
+            )
             matches = mechanics.listMatchLines().flatten().toSet()
             if (matches.isNotEmpty()) multiplier++
         }

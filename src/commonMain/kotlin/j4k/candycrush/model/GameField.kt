@@ -56,6 +56,7 @@ class GameField(val columnsSize: Int, val rowSize: Int) {
         return result
     }
 
+    /** Renvoie la notation texte de toutes les lignes, sans retour final. */
     override fun toString(): String = rows.joinToString("\n")
 
     companion object {

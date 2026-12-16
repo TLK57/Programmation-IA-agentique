@@ -22,9 +22,10 @@ Sous Windows, les commandes équivalentes sont `.\gradlew.bat runJvm` et
   coordonnées pixels.
 - `GameMechanics` applique les échanges, détections d'alignements, chutes et
   insertions. `GameSession` résout un coup entier, les réactions en chaîne, les
-  points, les objectifs et la fin de partie, sans dépendance à l'affichage.
+  points, les objectifs et la fin de partie, sans dépendance à l'affichage ; son
+  résultat de tour contient les étapes nécessaires aux animations.
 - `Main.kt` charge les ressources, dessine l'interface KorGE, reçoit les
-  glisser-déposer et déclenche les effets sonores.
+  glisser-déposer et joue les animations et effets sonores.
 - `src/commonTest/kotlin` contient les tests de la logique commune, exécutés
   sans ouvrir de fenêtre.
 
@@ -43,9 +44,6 @@ KorGE, Kotlin ou Gradle n'est nécessaire.
 
 ## Écarts connus
 
-L'échange (y compris le retour d'un coup invalide) et l'effacement de la
-première vague sont animés. La chute, le remplissage et l'affichage des vagues
-suivantes sont instantanés ; les textes flottants de points et de multiplicateur
-ne sont pas affichés. La musique peut être activée et arrêtée, mais les deux
-pistes ne s'alternent pas en boucle. Les états de survol/clic des boutons ne
-sont pas tous reproduits.
+Le niveau, les interactions, les règles, les animations, les objectifs, le score,
+la musique en boucle et les boutons d'état fournis sont implémentés. La validation
+sur écran tactile n'a pas été effectuée dans cet environnement.
