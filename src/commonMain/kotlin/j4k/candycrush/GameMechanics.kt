@@ -80,8 +80,6 @@ class GameMechanics(val field: GameField) {
     /** Déplace le bonbon vers le trou indiqué et vide sa case de départ. */
     fun move(move: Move) {
         val tile = field[move.tile]
-        require(tile.isTile()) { "La case de départ ne contient pas de bonbon." }
-        require(field[move.target].isHole()) { "La case d'arrivée n'est pas un trou." }
         field[move.target] = tile
         field[move.tile] = Tile.Hole
     }
@@ -125,11 +123,7 @@ class GameMechanics(val field: GameField) {
 
     /** Insère les bonbons aux positions indiquées. */
     fun insert(moves: List<InsertMove>) {
-        moves.forEach { move ->
-            require(field[move.target].isHole()) { "La case d'insertion n'est pas un trou." }
-            require(move.tile.isTile()) { "Une insertion doit contenir un bonbon." }
-            field[move.target] = move.tile
-        }
+        moves.forEach { move -> field[move.target] = move.tile }
     }
 
     private fun getSurroundings(pos: Position, horizontal: Boolean): List<TileCell> {
