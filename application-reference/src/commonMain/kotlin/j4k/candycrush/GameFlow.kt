@@ -88,7 +88,8 @@ class GameFlow(
         if (lines.size > 1) {
             rush += 1
         }
-        return lines.flatten()
+        // Un bonbon au croisement de deux alignements ne compte qu'une fois (EF-09)
+        return lines.flatten().distinct()
     }
 
 
@@ -99,7 +100,7 @@ class GameFlow(
     fun checkNewField() {
         val horizontal: List<List<TileCell>> = GameMechanics(field.clone()).getAndRemoveAllHorizontalRows()
         val vertical: List<List<TileCell>> = GameMechanics(field.clone()).getAndRemoveAllVerticalRows()
-        val tilesToRemove: List<TileCell> = horizontal.flatten() + vertical.flatten()
+        val tilesToRemove: List<TileCell> = (horizontal.flatten() + vertical.flatten()).distinct()
 
         if (tilesToRemove.isNotEmpty()) {
             log.debug { "Removing tiles after rush $rush: ${tilesToRemove.size}" }
