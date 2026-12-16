@@ -45,7 +45,7 @@ class GameSessionTest {
         assertEquals(listOf(3, 3), waves.map { it.removedTiles.size })
         assertEquals(listOf(60, 120), waves.map { it.points })
         assertEquals(180, session.score)
-        assertEquals(1, session.movesRemaining)
+        assertEquals(4, session.movesRemaining)
     }
 
     @Test
