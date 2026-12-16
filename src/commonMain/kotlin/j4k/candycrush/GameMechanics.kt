@@ -68,7 +68,69 @@ class GameMechanics(val field: GameField) {
             .filter { isAlignment(it) }
             .flatten()
 
+    /**
+     * En parcourant la colonne [column] du bas vers le haut, trouve le premier trou puis le premier bonbon
+     * situé au-dessus. Renvoie le déplacement de ce bonbon vers ce trou, ou `null` s'il n'y a rien à faire tomber.
+     */
+    fun getNextDropMove(column: Int): Move? {
+        val bottomUp = (field.rowSize - 1 downTo 0).map { Position(column, it) }
+        val holeIndex = bottomUp.indexOfFirst { field[it].isHole() }
+        if (holeIndex < 0) return null
+        val tile = bottomUp.drop(holeIndex + 1).firstOrNull { field[it].isTile() } ?: return null
+        return Move(target = bottomUp[holeIndex], tile = tile)
+    }
+
+    /** Met le bonbon de `move.tile` dans `move.target`, et un trou à la place de `move.tile`. */
+    fun move(move: Move) {
+        field[move.target] = field[move.tile]
+        field[move.tile] = Tile.Hole
+    }
+
+    /**
+     * Fait tomber les bonbons de la colonne [column] jusqu'à ce qu'aucun ne repose sur un trou (EF-10).
+     * Renvoie les déplacements effectués, dans l'ordre.
+     */
+    fun dropToGround(column: Int): List<Move> =
+        generateSequence { getNextDropMove(column)?.also { move(it) } }.toList()
+
+    /** Fait tomber les bonbons de toutes les colonnes, de gauche à droite, et renvoie les déplacements effectués. */
+    fun dropAllToGround(): List<Move> = (0 until field.columnsSize).flatMap { dropToGround(it) }
+
+    /** Positions de tous les trous de la grille, ligne par ligne de haut en bas, puis de gauche à droite. */
+    fun listEmptyCells(): List<Position> =
+        (0 until field.rowSize).flatMap { row ->
+            (0 until field.columnsSize).map { column -> Position(column, row) }
+        }.filter { field[it].isHole() }
+
+    /**
+     * Un [InsertMove] par trou, de la ligne la plus basse à la plus haute (EF-12). Le bonbon de chaque insertion
+     * est demandé à [tileStore] avec la colonne du trou, dans cet ordre. Ne modifie pas la grille.
+     */
+    fun getNewTileMoves(tileStore: (Int) -> Tile): List<InsertMove> =
+        listEmptyCells()
+            .sortedWith(BOTTOM_ROW_FIRST)
+            .map { InsertMove(target = it, tile = tileStore(it.column)) }
+
+    /** Place le bonbon de chaque insertion à sa position cible. */
+    fun insert(moves: List<InsertMove>) {
+        moves.forEach { field[it.target] = it.tile }
+    }
+
     override fun toString(): String = field.toString()
+
+    /**
+     * Déplacement d'un bonbon lors d'une chute.
+     * Attention à l'ordre : [target] est la case d'arrivée (le trou), [tile] la case de départ du bonbon.
+     */
+    data class Move(val target: Position, val tile: Position)
+
+    /**
+     * Insertion d'un nouveau bonbon [tile] dans la case [target] lors du remplissage.
+     * L'ordre naturel range les insertions de la ligne la plus basse à la plus haute (puis de gauche à droite).
+     */
+    data class InsertMove(val target: Position, val tile: Tile) : Comparable<InsertMove> {
+        override fun compareTo(other: InsertMove): Int = BOTTOM_ROW_FIRST.compare(target, other.target)
+    }
 
     /**
      * Parcourt la grille depuis [pos] dans les deux sens d'un même axe ; [next] donne la position
@@ -97,5 +159,15 @@ class GameMechanics(val field: GameField) {
 
         private const val BACKWARD = -1
         private const val FORWARD = 1
+
+        /** Ordre de remplissage : la ligne la plus basse d'abord, puis de gauche à droite. */
+        private val BOTTOM_ROW_FIRST: Comparator<Position> =
+            compareByDescending<Position> { it.row }.thenBy { it.column }
     }
 }
+
+/** Raccourci pour [GameMechanics.Move], utilisable aussi sans préfixe dans le paquet `j4k.candycrush`. */
+typealias Move = GameMechanics.Move
+
+/** Raccourci pour [GameMechanics.InsertMove], utilisable aussi sans préfixe dans le paquet `j4k.candycrush`. */
+typealias InsertMove = GameMechanics.InsertMove
