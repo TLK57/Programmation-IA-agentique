@@ -36,10 +36,10 @@ class GameMechanics(val field: GameField) {
     fun getConnectedTiles(pos: Position): List<TileCell> {
         val vertical = getVerticalSurroundings(pos)
         val horizontal = getHorizontalSurroundings(pos)
-        return buildList {
-            if (vertical.size >= MIN_MATCH_SIZE) addAll(vertical)
-            if (horizontal.size >= MIN_MATCH_SIZE) addAll(horizontal)
-        }
+        val connected = mutableListOf<TileCell>()
+        if (vertical.size >= MIN_MATCH_SIZE) connected.addAll(vertical)
+        if (horizontal.size >= MIN_MATCH_SIZE) connected.addAll(horizontal)
+        return connected
     }
 
     /** Indique si l'échange voisin forme au moins un alignement par l'une des deux cases. */
