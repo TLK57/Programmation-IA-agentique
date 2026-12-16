@@ -42,7 +42,7 @@ class LevelCheck(val level: Level, private val bus: EventBus) {
         return if (goal == null) {
             false
         } else {
-            getCount(this) > goal
+            getCount(this) >= goal
         }
     }
 
