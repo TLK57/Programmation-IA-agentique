@@ -1,7 +1,7 @@
 package j4k.candycrush.model
 
 /**
- * Représente un bonbon, un trou, un mur ou une position hors de la grille.
+ * Représente l'un des cinq bonbons, un trou, un mur ou une position hors de la grille.
  */
 enum class Tile {
     A, B, C, D, E, Wall, Hole, OutOfSpace;

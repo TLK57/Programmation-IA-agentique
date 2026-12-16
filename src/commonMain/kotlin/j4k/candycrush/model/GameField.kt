@@ -2,7 +2,12 @@ package j4k.candycrush.model
 
 import j4k.candycrush.math.PositionGrid
 
-/** Grille rectangulaire modifiable de cases. */
+/**
+ * Grille rectangulaire modifiable de cases.
+ *
+ * @param columnsSize nombre de colonnes
+ * @param rowSize nombre de lignes
+ */
 class GameField(val columnsSize: Int, val rowSize: Int) {
     private val rows: List<Row>
 

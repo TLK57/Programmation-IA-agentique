@@ -1,6 +1,13 @@
 package j4k.candycrush.model
 
-/** Décrit une grille, sa réserve et les objectifs d'un niveau. */
+/**
+ * Décrit une grille, sa réserve et les objectifs d'un niveau.
+ *
+ * @param levelData grille initiale en notation texte
+ * @param reserveData réserve facultative en notation texte
+ * @param maxMoves nombre maximal de coups
+ * @param tileObjectives objectifs de collecte
+ */
 class Level(
     levelData: String,
     reserveData: String? = null,
@@ -56,6 +63,7 @@ class Level(
     }
 
     /** Objectif de collecte pour un type de bonbon. */
+    /** Objectif de collecte d'un type de bonbon. */
     data class TileObjective(val tile: Tile, val goal: Int)
 
     companion object {

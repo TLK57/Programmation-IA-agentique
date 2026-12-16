@@ -1,6 +1,6 @@
 package j4k.candycrush.model
 
-/** Représente une ligne modifiable de la grille. */
+/** Représente une ligne modifiable de la grille, ou une sentinelle hors limites. */
 class Row {
     private val tiles: MutableList<Tile>
     private val readOnly: Boolean
@@ -42,9 +42,11 @@ class Row {
     /** Renvoie le nombre de cases de la ligne. */
     fun size(): Int = tiles.size
 
+    /** Compare le contenu de cette ligne à celui d'une autre. */
     override fun equals(other: Any?): Boolean =
         this === other || (other is Row && tiles == other.tiles)
 
+    /** Renvoie le code de hachage du contenu de cette ligne. */
     override fun hashCode(): Int = tiles.hashCode()
 
     /** Renvoie la ligne en notation texte. */

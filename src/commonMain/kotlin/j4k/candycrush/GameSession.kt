@@ -5,7 +5,12 @@ import j4k.candycrush.model.Level
 import j4k.candycrush.model.Tile
 import j4k.candycrush.model.TileCell
 
-/** Gère le score, les objectifs, les réactions en chaîne et la fin d'un niveau. */
+/**
+ * Gère les coups, les vagues, le score, les objectifs et la fin d'un niveau sans affichage.
+ *
+ * @param level niveau dont la grille sera modifiée
+ * @param tileStore source facultative de bonbons pour des résolutions déterministes
+ */
 class GameSession(
     val level: Level,
     private val tileStore: ((Int) -> Tile)? = null
@@ -101,8 +106,16 @@ class GameSession(
         for (row in 0 until level.field.rowSize) {
             for (column in 0 until level.field.columnsSize) {
                 var tile: Tile
+                var attempts = 0
                 do {
                     tile = tileStore()
+                    attempts++
+                    if (attempts >= MAX_RANDOM_TILE_ATTEMPTS &&
+                        (!tile.isTile() || createsMatchAt(column, row, tile))
+                    ) {
+                        tile = validTilesAt(column, row).random()
+                        break
+                    }
                 } while (!tile.isTile() || createsMatchAt(column, row, tile))
                 level.field[column, row] = tile
             }
@@ -119,6 +132,10 @@ class GameSession(
             level.field[column, row - 2] == tile
         return createsHorizontal || createsVertical
     }
+
+    private fun validTilesAt(column: Int, row: Int): List<Tile> =
+        listOf(Tile.A, Tile.B, Tile.C, Tile.D, Tile.E)
+            .filterNot { createsMatchAt(column, row, it) }
 
     private fun resetCounters() {
         collected.clear()
@@ -158,12 +175,16 @@ class GameSession(
 
     /** Résultat de la partie après stabilisation d'un coup. */
     enum class Outcome {
+        /** La partie est toujours en cours. */
         InProgress,
+        /** Tous les objectifs sont atteints. */
         Victory,
+        /** Les coups sont épuisés avant d'atteindre les objectifs. */
         Defeat
     }
 
     /** Progression d'un objectif de collecte. */
+    /** État actuel d'un objectif de collecte. */
     data class ObjectiveProgress(
         val tile: Tile,
         val goal: Int,
@@ -172,6 +193,7 @@ class GameSession(
     )
 
     /** Résultat du score d'une vague, avec les bonbons supprimés. */
+    /** Résultat logique et mouvements visuels d'une vague. */
     data class WaveResult(
         val removedTiles: List<TileCell>,
         val multiplier: Int,
@@ -187,5 +209,6 @@ class GameSession(
     private companion object {
         const val MIN_MATCH_SIZE = 3
         const val POINTS_PER_TILE = 20
+        const val MAX_RANDOM_TILE_ATTEMPTS = 32
     }
 }

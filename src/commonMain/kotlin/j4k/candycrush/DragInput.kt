@@ -13,15 +13,22 @@ import com.soywiz.korma.geom.distanceTo
 internal class DragInput(
     override val view: Stage,
     private val minimumDistance: Double,
+    private val isEnabled: () -> Boolean,
     private val onDrag: (Point, Point) -> Unit
 ) : MouseComponent, TouchComponent {
     private var mouseStart: Point? = null
 
     override fun onMouseEvent(views: Views, event: MouseEvent) {
         when (event.type) {
-            MouseEvent.Type.DOWN -> mouseStart = event.toLocalPoint()
+            MouseEvent.Type.DOWN -> {
+                mouseStart = if (isEnabled()) event.toLocalPoint() else null
+            }
             MouseEvent.Type.DRAG, MouseEvent.Type.MOVE -> {
                 val start = mouseStart ?: return
+                if (!isEnabled()) {
+                    mouseStart = null
+                    return
+                }
                 val end = event.toLocalPoint()
                 if (start.distanceTo(end) >= minimumDistance) {
                     mouseStart = null
@@ -31,7 +38,7 @@ internal class DragInput(
             MouseEvent.Type.UP -> {
                 val start = mouseStart ?: return
                 mouseStart = null
-                onDrag(start, event.toLocalPoint())
+                if (isEnabled()) onDrag(start, event.toLocalPoint())
             }
             else -> Unit
         }
@@ -40,6 +47,7 @@ internal class DragInput(
     override fun onTouchEvent(views: Views, event: TouchEvent) {
         when (event.type) {
             TouchEvent.Type.END -> {
+                if (!isEnabled()) return
                 val touch = event.touches.firstOrNull() ?: return
                 onDrag(touch.start.toLocalPoint(), touch.current.toLocalPoint())
             }

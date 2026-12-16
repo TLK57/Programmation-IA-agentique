@@ -5,7 +5,11 @@ import j4k.candycrush.model.GameField
 import j4k.candycrush.model.Tile
 import j4k.candycrush.model.TileCell
 
-/** Fournit les échanges et la détection des alignements sur une grille. */
+/**
+ * Fournit les échanges, la détection des alignements et la gravité d'une grille.
+ *
+ * @param field grille modifiée directement par les opérations
+ */
 class GameMechanics(val field: GameField) {
     /** Échange le contenu des deux positions. */
     fun swapTiles(a: Position, b: Position) {
@@ -181,13 +185,16 @@ class GameMechanics(val field: GameField) {
         return count
     }
 
+    /** Renvoie la représentation textuelle de la grille. */
     override fun toString(): String = field.toString()
 
     /** Déplacement d'un bonbon d'une case vers une autre. */
+    /** Déplacement d'un bonbon de [tile] vers [target]. */
     data class Move(val target: Position, val tile: Position)
 
     /** Insertion d'un bonbon, ordonnée de la ligne la plus basse vers la plus haute. */
     data class InsertMove(val target: Position, val tile: Tile) : Comparable<InsertMove> {
+        /** Compare les insertions selon la ligne cible, de bas en haut. */
         override fun compareTo(other: InsertMove): Int = other.target.row.compareTo(target.row)
     }
 

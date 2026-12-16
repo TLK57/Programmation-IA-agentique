@@ -34,7 +34,9 @@ private const val FIELD_TOP = 250.0
 private const val FIELD_COLUMNS = 5
 private const val FIELD_ROWS = 9
 private const val CANDY_SHEET_CELL = 212
+private const val DEBUG_SHEET_CELL = 212
 
+/** Lance la scène principale du jeu Candy Crush. */
 suspend fun main() = Korge(
     width = 540,
     height = 960,
@@ -364,7 +366,11 @@ suspend fun main() = Korge(
         }
     }
 
-    stage.addComponent(DragInput(stage, gridTileSize) { startPoint, endPoint ->
+    stage.addComponent(DragInput(
+        stage,
+        gridTileSize,
+        { !isAnimating && game.outcome == GameSession.Outcome.InProgress }
+    ) { startPoint, endPoint ->
         if (isAnimating || game.outcome != GameSession.Outcome.InProgress) return@DragInput
         val start = pointToCell(startPoint)
         val end = pointToCell(endPoint)
@@ -517,7 +523,7 @@ private fun com.soywiz.korge.view.Container.addCandy(
             Tile.E -> 4
             else -> error("Type de bonbon inattendu : $tile")
         }
-        Triple(index % 4, index / 4, 212)
+        Triple(index % 4, index / 4, DEBUG_SHEET_CELL)
     } else {
         val coordinates = when (tile) {
             Tile.A -> 3 to 2

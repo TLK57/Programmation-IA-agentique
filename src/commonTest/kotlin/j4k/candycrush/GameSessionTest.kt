@@ -66,7 +66,7 @@ class GameSessionTest {
     }
 
     @Test
-    fun losesWhenLastMoveDoesNotReachAllObjectives() {
+    fun defeatOccursWhenLastMoveDoesNotReachAllObjectives() {
         val level = Level(
             "[A, B, A]\n[C, A, D]\n[E, B, C]",
             maxMoves = 1,
@@ -142,6 +142,25 @@ class GameSessionTest {
         assertEquals(2, session.movesRemaining)
         assertEquals(99, session.objectives.single().remaining)
         assertEquals(GameSession.Outcome.InProgress, session.outcome)
+    }
+
+    @Test
+    fun newGridRecoversFromARepeatedCandySourceWithoutCreatingMatches() {
+        val level = Level(
+            "[A, B, A]\n[C, A, D]\n[E, B, C]",
+            maxMoves = 2,
+            tileObjectives = listOf(Level.TileObjective(Tile.A, 10))
+        )
+        val session = GameSession(level)
+
+        session.newGrid { Tile.A }
+
+        val mechanics = GameMechanics(level.field)
+        for (row in 0 until level.field.rowSize) {
+            for (column in 0 until level.field.columnsSize) {
+                assertFalse(mechanics.isInRowWithThree(Position(column, row)))
+            }
+        }
     }
 
     private fun repeatingTiles(vararg tiles: Tile): (Int) -> Tile {
