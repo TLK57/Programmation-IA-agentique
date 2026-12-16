@@ -21,7 +21,7 @@ JetBrains (AI Assistant, Junie) faisait partie de la liste de départ. Il a ét�
 
 ```
 .
-├── application-reference/      Candy Crush Clone de TobseF, corrigé (écarts R1 à R10 de la note équipe)
+├── application-reference/      Candy Crush Clone de TobseF, corrigé (voir CORRECTIONS.md)
 ├── cahier-des-charges/
 │   ├── 1-pour-les-outils/      Cahier des charges v2 (Word et texte) et schémas : identique pour tous les outils
 │   └── 2-equipe-seulement/     Prompts, note équipe, décisions : jamais donnés aux outils
