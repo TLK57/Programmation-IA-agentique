@@ -78,7 +78,7 @@ data class GameField(val columnsSize: Int, val rowSize: Int) : Iterable<Row> {
     operator fun get(column: Int, row: Int) = getTile(column, row)
 
     fun getColumn(column: Int): List<Tile> {
-        if (column >= columnsSize) {
+        if (column !in 0 until columnsSize) {
             throw IllegalArgumentException("Column $column is out of range: $columnsSize")
         }
         return (0 until rowSize).map { row -> get(column, row) }
