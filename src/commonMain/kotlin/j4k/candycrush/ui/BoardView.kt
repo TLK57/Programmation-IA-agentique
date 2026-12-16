@@ -36,6 +36,11 @@ class BoardView(private val assets: GameAssets, val positionGrid: PositionGrid) 
     private val tileSize = positionGrid.tileSize.toDouble()
     private val candyScale = tileSize * ScreenLayout.CANDY_SCALE_IN_CELL / GameAssets.CANDY_SHEET_CELL
 
+    /** Vrai pour afficher les lettres A à E à la place des bonbons (touche de débogage `D`, EF-39). */
+    var showLetters: Boolean = false
+
+    private val tileImages get() = if (showLetters) assets.debugLetters else assets.candies
+
     init {
         addPanel()
         addChild(candiesLayer)
@@ -153,7 +158,7 @@ class BoardView(private val assets: GameAssets, val positionGrid: PositionGrid) 
     }
 
     private fun createCandy(tile: Tile, position: Position): Image? {
-        val slice = assets.candies[tile] ?: return null
+        val slice = tileImages[tile] ?: return null
         val (centerX, centerY) = cellCenter(position)
         return candiesLayer.image(slice, anchorX = 0.5, anchorY = 0.5)
             .scale(candyScale)

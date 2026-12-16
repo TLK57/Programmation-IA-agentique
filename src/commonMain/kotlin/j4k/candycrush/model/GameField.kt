@@ -51,6 +51,17 @@ class GameField(val columnsSize: Int, val rowSize: Int) {
         return copy
     }
 
+    /**
+     * Recopie dans cette grille le contenu de [other], qui doit avoir les mêmes dimensions.
+     * Lève [IllegalArgumentException] sinon.
+     */
+    fun copyFrom(other: GameField) {
+        require(other.columnsSize == columnsSize && other.rowSize == rowSize) { "Dimensions de grille différentes" }
+        for (row in 0 until rowSize) {
+            for (column in 0 until columnsSize) this[column, row] = other[column, row]
+        }
+    }
+
     /** Notation texte : une ligne par ligne de grille, séparées par `\n`, sans retour à la ligne final. */
     override fun toString(): String = rows.joinToString(separator = "\n")
 

@@ -11,8 +11,8 @@ package j4k.candycrush.model
  * @param randomTileSource source des bonbons tirés quand la réserve d'une colonne est vide (remplaçable dans les tests).
  */
 class Level(
-    levelData: String,
-    reserveData: String? = null,
+    private val levelData: String,
+    private val reserveData: String? = null,
     val maxMoves: Int = DEFAULT_MAX_MOVES,
     val objectives: List<TileObjective> = DEFAULT_OBJECTIVES,
     private val randomTileSource: () -> Tile = { Tile.randomTile() },
@@ -40,6 +40,15 @@ class Level(
         shiftDown(reserveField, column, lowestRow)
         return tile
     }
+
+    /** Remet la grille et la réserve dans leur état de départ (EF-31). Les objets [field] et [reserve] sont conservés. */
+    fun restoreStart() {
+        field.copyFrom(GameField.fromString(levelData))
+        reserveData?.let { reserve?.copyFrom(GameField.fromString(it)) }
+    }
+
+    /** Tire un bonbon au hasard avec la source du niveau. */
+    fun randomTile(): Tile = randomTileSource()
 
     /** Fait descendre d'une case les cases de la colonne situées au-dessus de [removedRow], et met un trou en haut. */
     private fun shiftDown(reserveField: GameField, column: Int, removedRow: Int) {

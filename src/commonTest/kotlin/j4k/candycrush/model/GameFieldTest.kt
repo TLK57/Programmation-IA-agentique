@@ -132,6 +132,20 @@ class GameFieldTest {
     }
 
     @Test
+    fun copyFromKeepsRowObjects() {
+        val field = GameField.fromString(text)
+        val firstRow = field[0]
+        field.copyFrom(GameField.fromString("[E, E, E]\n[A, A, A]"))
+        assertEquals("[E, E, E]\n[A, A, A]", field.toString())
+        assertEquals(Row(Tile.E, Tile.E, Tile.E), firstRow)
+    }
+
+    @Test
+    fun copyFromRejectsOtherSize() {
+        assertFailsWith<IllegalArgumentException> { GameField(2, 2).copyFrom(GameField(3, 2)) }
+    }
+
+    @Test
     fun toStringHasNoTrailingNewLine() {
         assertEquals("[A, H]\n[H, B]", GameField.fromString("[A, H]\n[H, B]").toString())
     }

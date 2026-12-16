@@ -264,6 +264,52 @@ class GameSessionTest {
         assertEquals(fieldAfterDefeat, game.field.toString())
     }
 
+    // --- Rejouer, mélanger ---
+
+    @Test
+    fun restartRestoresGridReserveAndCounters() {
+        val reserve = "[A, B, C]"
+        val level = Level(simpleGrid, reserve, 1, listOf(TileObjective(A, 10)), randomTileSource = { E })
+        val game = GameSession(level)
+        game.play(simpleSwap)
+        assertEquals(GameStatus.Lost, game.status)
+
+        game.restart()
+        assertEquals(Level(simpleGrid).field.toString(), game.field.toString())
+        assertEquals("[A, B, C]", level.reserve.toString())
+        assertEquals(0, game.score)
+        assertEquals(1, game.movesLeft)
+        assertEquals(0, game.collectedCount(A))
+        assertEquals(GameStatus.Playing, game.status)
+        assertEquals(TurnOutcome.Played, game.play(simpleSwap).outcome)
+    }
+
+    @Test
+    fun shuffleGivesGridWithoutAnyAlignment() {
+        // Source qui proposerait des alignements partout : A A A B B B C C C…
+        val sequence = listOf(A, A, A, B, B, B, C, C, C, D, D, D, E, E, E)
+        var index = 0
+        // La réserve fournit un remplissage calme pour le coup ; la séquence ne sert qu'au mélange.
+        val level = Level(simpleGrid, "[E, D, A]", 5, listOf(TileObjective(A, 10)), randomTileSource = {
+            sequence[index++ % sequence.size]
+        })
+        val game = GameSession(level)
+        game.play(simpleSwap)
+
+        game.shuffle()
+        val mechanics = GameMechanics(game.field)
+        (0 until 3).forEach { column ->
+            (0 until 3).forEach { row ->
+                assertTrue(game.field[column, row].isTile())
+                assertTrue(!mechanics.isInRowWithThree(Position(column, row)), "alignement en ($column, $row)\n$game")
+            }
+        }
+        assertEquals(0, game.score)
+        assertEquals(5, game.movesLeft)
+        assertEquals(0, game.collectedCount(A))
+        assertEquals(GameStatus.Playing, game.status)
+    }
+
     @Test
     fun movesAreIgnoredAfterVictory() {
         val game = session(simpleGrid, *calmRefill, objectives = listOf(TileObjective(A, 3)))

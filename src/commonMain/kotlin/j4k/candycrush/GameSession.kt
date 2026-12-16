@@ -53,6 +53,52 @@ class GameSession(val level: Level) {
         return TurnResult(TurnOutcome.Played, waves)
     }
 
+    /**
+     * Rejouer / Recommencer (EF-31) : recharge la grille et la réserve de départ,
+     * et remet à zéro le score, les coups et les objectifs.
+     */
+    fun restart() {
+        level.restoreStart()
+        resetCounters()
+    }
+
+    /**
+     * Nouvelle grille / Mélanger (EF-32) : remplace chaque case par un bonbon tiré au hasard, en retirant
+     * tant qu'il forme un alignement avec ses voisins déjà placés, puis remet à zéro le score, les coups et les objectifs.
+     * La réserve est laissée dans son état actuel.
+     */
+    fun shuffle() {
+        for (row in 0 until field.rowSize) {
+            for (column in 0 until field.columnsSize) {
+                field[column, row] = drawTileWithoutAlignment(column, row)
+            }
+        }
+        resetCounters()
+    }
+
+    private fun drawTileWithoutAlignment(column: Int, row: Int): Tile {
+        var tile: Tile
+        do {
+            tile = level.randomTile()
+        } while (completesAlignment(tile, column, row))
+        return tile
+    }
+
+    /** Vrai si [tile] placé en ([column], [row]) aligne 3 bonbons avec les deux voisins de gauche ou du dessus. */
+    private fun completesAlignment(tile: Tile, column: Int, row: Int): Boolean {
+        val before = GameMechanics.MIN_ALIGNMENT_LENGTH - 1
+        val left = (1..before).all { field[column - it, row] == tile }
+        val above = (1..before).all { field[column, row - it] == tile }
+        return left || above
+    }
+
+    private fun resetCounters() {
+        score = 0
+        movesLeft = level.maxMoves
+        collected.clear()
+        status = GameStatus.Playing
+    }
+
     private fun areNeighbours(a: Position, b: Position): Boolean =
         field[a] != Tile.OutOfSpace && field[b] != Tile.OutOfSpace &&
             abs(a.column - b.column) + abs(a.row - b.row) == 1
