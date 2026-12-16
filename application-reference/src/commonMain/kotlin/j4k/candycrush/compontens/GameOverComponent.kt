@@ -35,8 +35,9 @@ class GameOverComponent(bus: EventBus, res: Ressources, resolution: Resolution) 
         addChild(wonTitle)
         addChild(lostTitle)
 
-        addChild(CandyButton("Restart", ResetGameEvent, bus, res, textPos.top(200), this::hide))
-        addChild(CandyButton("Next", ShuffleGameEvent, bus, res, textPos.top(310), this::hide))
+        addChild(CandyButton("Rejouer", ResetGameEvent, bus, res, textPos.top(200), this::hide))
+        // « Next » ne chargeait pas de niveau suivant : il mélange la grille (EF-32)
+        addChild(CandyButton("Nouvelle grille", ShuffleGameEvent, bus, res, textPos.top(310), this::hide, textSize = 38.0))
     }
 
     companion object {
@@ -59,7 +60,10 @@ class GameOverComponent(bus: EventBus, res: Ressources, resolution: Resolution) 
         }
     }
 
-    class CandyButton(text: String, event: Any, val bus: EventBus, res: Ressources, point: Point, run: () -> Unit) :
+    class CandyButton(
+        text: String, event: Any, val bus: EventBus, res: Ressources, point: Point, run: () -> Unit,
+        textSize: Double = 55.0
+    ) :
         Container() {
 
         init {
@@ -69,7 +73,7 @@ class GameOverComponent(bus: EventBus, res: Ressources, resolution: Resolution) 
             image(texture = texture) {
                 val imageBounds = getLocalBounds(Rectangle())
                 val center = Point(imageBounds.width / 2, imageBounds.height / 2)
-                textCentered(text = text, textSize = 55.0, font = res.fontSmall, center = center)
+                textCentered(text = text, textSize = textSize, font = res.fontSmall, center = center)
                 onClick {
                     run.invoke()
                     bus.send(event)
