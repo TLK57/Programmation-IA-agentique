@@ -188,10 +188,7 @@ class GameMechanics(val field: GameField) {
 
     /** Insertion d'un bonbon, ordonnée de la ligne la plus basse vers la plus haute. */
     data class InsertMove(val target: Position, val tile: Tile) : Comparable<InsertMove> {
-        override fun compareTo(other: InsertMove): Int {
-            val rowOrder = other.target.row.compareTo(target.row)
-            return if (rowOrder != 0) rowOrder else target.column.compareTo(other.target.column)
-        }
+        override fun compareTo(other: InsertMove): Int = other.target.row.compareTo(target.row)
     }
 
     private companion object {
