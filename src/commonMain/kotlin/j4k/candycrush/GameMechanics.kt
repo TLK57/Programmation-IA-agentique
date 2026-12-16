@@ -63,6 +63,75 @@ class GameMechanics(val field: GameField) {
         return formsMatchAt(a) || formsMatchAt(b)
     }
 
+    /** Renvoie le premier déplacement possible vers un trou de la colonne. */
+    fun getNextDropMove(column: Int): Move? {
+        require(column in 0 until field.columnsSize) { "Colonne hors de la grille : $column" }
+        for (targetRow in field.rowSize - 1 downTo 0) {
+            if (!field[column, targetRow].isHole()) continue
+            for (tileRow in targetRow - 1 downTo 0) {
+                if (field[column, tileRow].isTile()) {
+                    return Move(Position(column, targetRow), Position(column, tileRow))
+                }
+            }
+        }
+        return null
+    }
+
+    /** Déplace le bonbon vers le trou indiqué et vide sa case de départ. */
+    fun move(move: Move) {
+        val tile = field[move.tile]
+        require(tile.isTile()) { "La case de départ ne contient pas de bonbon." }
+        require(field[move.target].isHole()) { "La case d'arrivée n'est pas un trou." }
+        field[move.target] = tile
+        field[move.tile] = Tile.Hole
+    }
+
+    /** Fait tomber les bonbons d'une colonne jusqu'à ce qu'elle soit stable. */
+    fun dropToGround(column: Int): List<Move> {
+        val moves = mutableListOf<Move>()
+        while (true) {
+            val nextMove = getNextDropMove(column) ?: break
+            move(nextMove)
+            moves.add(nextMove)
+        }
+        return moves
+    }
+
+    /** Fait tomber les bonbons de toutes les colonnes, de gauche à droite. */
+    fun dropAllToGround(): List<Move> {
+        val moves = mutableListOf<Move>()
+        for (column in 0 until field.columnsSize) {
+            moves.addAll(dropToGround(column))
+        }
+        return moves
+    }
+
+    /** Renvoie les trous dans l'ordre des lignes puis des colonnes. */
+    fun listEmptyCells(): List<Position> {
+        val emptyCells = mutableListOf<Position>()
+        for (row in 0 until field.rowSize) {
+            for (column in 0 until field.columnsSize) {
+                if (field[column, row].isHole()) emptyCells.add(Position(column, row))
+            }
+        }
+        return emptyCells
+    }
+
+    /** Crée les insertions pour tous les trous, de la ligne la plus basse vers le haut. */
+    fun getNewTileMoves(tileStore: (Int) -> Tile): List<InsertMove> =
+        listEmptyCells()
+            .sortedWith(compareByDescending<Position> { it.row }.thenBy { it.column })
+            .map { position -> InsertMove(position, tileStore(position.column)) }
+
+    /** Insère les bonbons aux positions indiquées. */
+    fun insert(moves: List<InsertMove>) {
+        moves.forEach { move ->
+            require(field[move.target].isHole()) { "La case d'insertion n'est pas un trou." }
+            require(move.tile.isTile()) { "Une insertion doit contenir un bonbon." }
+            field[move.target] = move.tile
+        }
+    }
+
     private fun getSurroundings(pos: Position, horizontal: Boolean): List<TileCell> {
         val tile = field[pos]
         if (!tile.isTile()) return listOf(field.getTileCell(pos))
@@ -119,6 +188,17 @@ class GameMechanics(val field: GameField) {
     }
 
     override fun toString(): String = field.toString()
+
+    /** Déplacement d'un bonbon d'une case vers une autre. */
+    data class Move(val target: Position, val tile: Position)
+
+    /** Insertion d'un bonbon, ordonnée de la ligne la plus basse vers la plus haute. */
+    data class InsertMove(val target: Position, val tile: Tile) : Comparable<InsertMove> {
+        override fun compareTo(other: InsertMove): Int {
+            val rowOrder = other.target.row.compareTo(target.row)
+            return if (rowOrder != 0) rowOrder else target.column.compareTo(other.target.column)
+        }
+    }
 
     private companion object {
         const val MIN_MATCH_SIZE = 3
