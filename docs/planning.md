@@ -12,13 +12,13 @@ gantt
     section Organisation
     Réunion de lancement et répartition (Équipe)          :org1, 2026-10-26, 2026-11-01
     Dépôt GitHub et outils d'équipe (Victor)              :org2, 2026-10-26, 2026-11-01
-    Choix de l'application de référence (Équipe)          :org3, 2026-10-26, 2026-11-08
+    Choix de l'application de référence (Équipe)          :done, org3, 2026-10-26, 2026-11-25
 
     section Prise en main des outils
-    Claude Code (Abdullah)                                :out1, 2026-11-02, 2026-11-22
-    GitHub Copilot mode agent (Salmane)                   :out2, 2026-11-02, 2026-11-22
-    Gemini CLI et Code Assist (Victor)                    :out3, 2026-11-02, 2026-11-22
-    JetBrains Junie et AI Assistant (Abdullah)            :out4, 2026-11-09, 2026-11-29
+    Claude Code (Abdullah)                                :done, out1, 2026-11-02, 2026-11-22
+    GitHub Copilot (Abdullah)                             :done, out2, 2026-11-02, 2026-11-26
+    Google Antigravity (Salmane)                          :done, out3, 2026-11-02, 2026-12-01
+    OpenAI Codex (Victor)                                 :done, out4, 2026-11-16, 2026-12-08
 
     section Rapport bibliographique
     Introduction aux LLM (Abdullah)                       :bib1, 2026-11-02, 2026-12-06
@@ -27,9 +27,9 @@ gantt
     Critères d'évaluation (Équipe)                        :bib4, 2026-11-23, 2026-12-20
 
     section Préparation de l'expérimentation
-    Cahier des charges de l'appli de référence (Salmane)  :pre1, 2026-11-09, 2026-11-29
+    Cahier des charges, socle et essais à blanc (Équipe)  :done, pre1, 2026-11-09, 2026-12-16
     Mesures de référence de l'appli manuelle (Victor)     :pre2, 2026-11-23, 2026-12-13
-    Grille d'évaluation et protocole finalisés (Équipe)   :pre3, 2026-12-07, 2026-12-20
+    Grille d'évaluation et protocole figés (Équipe)       :done, pre3, 2026-12-07, 2026-12-16
 
     section Expérimentation 1 · stratégie A
     Stratégie A sur les 4 outils (Équipe)                 :exA, 2027-01-04, 2027-01-24

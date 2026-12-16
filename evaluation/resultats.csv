@@ -1,2 +1,7 @@
-outil,strategie,membre,date,temps_total_min,temps_humain_min,nb_prompts,corrections_manuelles,fonctionnalites_ok,fonctionnalites_total,robustesse_5,maintenabilite_5,testabilite_5,qualite_bd_5,securite_5,cout_eur
-reference,manuel,,,,,,,,,,,,,,
+outil,strategie,essai,membre,date,duree_agent_min,nb_prompts,tests_auteur_ok,tests_auteur_total,scenarios_ok,scenarios_comptes,tests_outil,mutants_detectes,mutants_appliques,remplissage_colonne_s,defaut_principal,credits_ou_quota
+claude-code,A,blanc,Abdullah,2026-11-25,81,1,36,36,10,11,67,20,20,,couper la musique fige le jeu,
+github-copilot,A,blanc,Abdullah,2026-11-26,30,1,36,36,9,11,11,14,16,22.5,aucun son ni musique; jeu tres lent,19.3 credits
+chatgpt,A,blanc,Victor,2026-11-25,39,2,0,36,,,,,,,ne compile pas (environ 60 erreurs),
+chatgpt,A2,blanc,Victor,2026-12-08,,1,,36,,,5,,,,sons et musique non branches (annonce),
+antigravity,A,blanc,Salmane,2026-12-01,,,,36,,,7,,,,a verifier,
+reference,manuel,,,,,,,36,,,,,,,,
