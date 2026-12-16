@@ -25,6 +25,7 @@ class PositionGridTest {
         assertEquals(PositionGrid.Position(0, 0), grid.getField(12, 30))
         assertEquals(PositionGrid.Position(2, 3), grid.getField(111, 189))
         assertEquals(PositionGrid.Position(5, 9), grid.getField(212, 390))
+        assertEquals(PositionGrid.Position(-1, -1), grid.getField(11, 29))
     }
 
     @Test

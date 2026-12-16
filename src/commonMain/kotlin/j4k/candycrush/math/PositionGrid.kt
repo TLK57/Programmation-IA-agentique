@@ -19,9 +19,14 @@ class PositionGrid(
 
     /** Renvoie la case contenant le pixel indiqué. */
     fun getField(posX: Int, posY: Int): Position =
-        Position((posX - x) / tileSize, (posY - y) / tileSize)
+        Position(floorDivide(posX - x, tileSize), floorDivide(posY - y, tileSize))
 
     /** Indique si la position appartient à la grille. */
     fun isOnGrid(pos: Position): Boolean =
         pos.column >= 0 && pos.column < columns && pos.row >= 0 && pos.row < rows
+
+    private fun floorDivide(value: Int, divisor: Int): Int {
+        val quotient = value / divisor
+        return if (value % divisor != 0 && (value xor divisor) < 0) quotient - 1 else quotient
+    }
 }
