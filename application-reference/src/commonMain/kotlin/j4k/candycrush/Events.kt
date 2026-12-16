@@ -29,6 +29,11 @@ data class SwapTileEvent(val posA: Position, val posB: Position)
 data class DragTileEvent(val posA: Position, val posB: Position)
 
 /**
+ * Triggered when the field is stable again: no more connected tiles after a swap and its chain reaction.
+ */
+object FieldStableEvent
+
+/**
  * Triggered at the end of the level: [won] is true when all objectives are reached, false when no moves are left.
  */
 data class GameOverEvent(val won: Boolean)

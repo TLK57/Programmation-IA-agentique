@@ -14,6 +14,7 @@ class LevelCheck(val level: Level, private val bus: EventBus) {
 
     private var totalScore = 0
     private var moves = 0
+    private var over = false
 
     private val tileCounters: MutableMap<Tile, Int> = mutableMapOf()
     private val tileGoals: Map<Tile, Int> = level.tileObjectives.associate { it.tile to it.goal }
@@ -22,6 +23,7 @@ class LevelCheck(val level: Level, private val bus: EventBus) {
         bus.register<NewScoreEvent> { onScore(it) }
         bus.register<TileDeletionEvent> { countTiles(it.tiles) }
         bus.register<SwapTileEvent> { onTileSwapTileEvent() }
+        bus.register<FieldStableEvent> { checkEndOfLevel() }
     }
 
     val remaining: Int get() = ((level.maxMoves ?: 0) - moves).coerceAtLeast(0)
@@ -59,10 +61,19 @@ class LevelCheck(val level: Level, private val bus: EventBus) {
 
     private fun onScore(score: NewScoreEvent) {
         totalScore += score.score
+    }
+
+    /**
+     * Fin de niveau testée une seule fois, quand la grille est stable (EF-27), et non au milieu d'une réaction en chaîne.
+     */
+    private fun checkEndOfLevel() {
+        if (over) return
         // La victoire est prioritaire sur la défaite (EF-28)
         if (reachedGoals()) {
+            over = true
             bus.send(GameOverEvent(won = true))
         } else if (failed()) {
+            over = true
             bus.send(GameOverEvent(won = false))
         }
     }
@@ -74,6 +85,7 @@ class LevelCheck(val level: Level, private val bus: EventBus) {
     fun reset() {
         moves = 0
         totalScore = 0
+        over = false
         tileCounters.clear()
     }
 

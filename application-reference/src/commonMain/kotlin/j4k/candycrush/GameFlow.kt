@@ -25,6 +25,7 @@ class GameFlow(
 
     init {
         bus.register<DragTileEvent> { it.onDragTileEvent() }
+        bus.register<GameOverEvent> { gameOver = true }
     }
 
     companion object {
@@ -44,8 +45,15 @@ class GameFlow(
      */
     private var rush = 1
 
+    /**
+     * Une fois le niveau terminé, la grille ne réagit plus jusqu'à « Rejouer » ou « Nouvelle grille » (EF-30).
+     */
+    private var gameOver = false
+
     private fun DragTileEvent.onDragTileEvent() {
-        if (animator.isAnimationRunning()) {
+        if (gameOver) {
+            log.debug { "Skipping drag event because the level is over ($posA. $posB)" }
+        } else if (animator.isAnimationRunning()) {
             log.debug { "Skipping drag event because of moving tiles ($posA. $posB)" }
         } else if (field[posA].isNotTile() || field[posB].isNotTile()) {
             log.debug { "Skipping drag event because one tile wasn't a tile ($posA. $posB)" }
@@ -118,6 +126,8 @@ class GameFlow(
             }
         } else {
             log.debug { "Field was clean on rush: $rush" }
+            // La grille est stable : c'est le moment de tester la fin de niveau (EF-27, EF-28)
+            bus.send(FieldStableEvent)
         }
     }
 
@@ -128,6 +138,7 @@ class GameFlow(
 
     fun reset() {
         rush = 1
+        gameOver = false
     }
 
 }
