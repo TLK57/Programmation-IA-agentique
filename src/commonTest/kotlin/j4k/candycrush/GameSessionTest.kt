@@ -36,7 +36,7 @@ class GameSessionTest {
             maxMoves = 5,
             tileObjectives = listOf(Level.TileObjective(Tile.A, 99))
         )
-        val refills = listOf(Tile.E, Tile.E, Tile.E, Tile.D, Tile.E, Tile.A)
+        val refills = listOf(Tile.E, Tile.E, Tile.E, Tile.E, Tile.E, Tile.A, Tile.B, Tile.C)
         var next = 0
         val session = GameSession(level) { refills[next++] }
 
