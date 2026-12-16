@@ -1,0 +1,102 @@
+package j4k.candycrush
+
+import j4k.candycrush.math.PositionGrid.Position
+import j4k.candycrush.model.Level
+import j4k.candycrush.model.Tile
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class GameSessionTest {
+    @Test
+    fun scoresEachUniqueCandyInAnIntersectingMatchOnlyOnce() {
+        val level = Level(
+            "[C, D, A, E]\n[A, A, B, A]\n[D, C, A, B]",
+            maxMoves = 5,
+            tileObjectives = listOf(Level.TileObjective(Tile.A, 20))
+        )
+        val refills = listOf(Tile.A, Tile.C, Tile.D, Tile.D, Tile.B)
+        var next = 0
+        val session = GameSession(level) { refills[next++] }
+
+        val waves = session.playSwap(Position(2, 1), Position(3, 1))
+
+        assertEquals(1, waves.size)
+        assertEquals(5, waves.single().removedTiles.size)
+        assertEquals(2, waves.single().multiplier)
+        assertEquals(200, waves.single().points)
+        assertEquals(200, session.score)
+        assertEquals(5, session.objectives.single().collected)
+    }
+
+    @Test
+    fun scoresChainReactionAtIncreasingMultipliers() {
+        val level = Level(
+            "[A, B, A]\n[C, A, D]\n[E, B, C]",
+            maxMoves = 5,
+            tileObjectives = listOf(Level.TileObjective(Tile.A, 99))
+        )
+        val refills = listOf(Tile.E, Tile.E, Tile.E, Tile.D, Tile.E, Tile.A)
+        var next = 0
+        val session = GameSession(level) { refills[next++] }
+
+        val waves = session.playSwap(Position(1, 0), Position(1, 1))
+
+        assertEquals(listOf(1, 2), waves.map { it.multiplier })
+        assertEquals(listOf(3, 3), waves.map { it.removedTiles.size })
+        assertEquals(listOf(60, 120), waves.map { it.points })
+        assertEquals(180, session.score)
+        assertEquals(1, session.movesRemaining)
+    }
+
+    @Test
+    fun winsWhenObjectivesAreReached() {
+        val level = Level(
+            "[A, B, A]\n[C, A, D]\n[E, B, C]",
+            maxMoves = 2,
+            tileObjectives = listOf(Level.TileObjective(Tile.A, 3))
+        )
+        val session = GameSession(level, repeatingTiles(Tile.D, Tile.E, Tile.B, Tile.C))
+
+        session.playSwap(Position(1, 0), Position(1, 1))
+
+        assertEquals(GameSession.Outcome.Victory, session.outcome)
+        assertEquals(0, session.objectives.single().remaining)
+        assertEquals(1, session.movesRemaining)
+    }
+
+    @Test
+    fun losesWhenLastMoveDoesNotReachAllObjectives() {
+        val level = Level(
+            "[A, B, A]\n[C, A, D]\n[E, B, C]",
+            maxMoves = 1,
+            tileObjectives = listOf(Level.TileObjective(Tile.A, 4))
+        )
+        val session = GameSession(level, repeatingTiles(Tile.D, Tile.E, Tile.B, Tile.C))
+
+        session.playSwap(Position(1, 0), Position(1, 1))
+
+        assertEquals(GameSession.Outcome.Defeat, session.outcome)
+        assertEquals(0, session.movesRemaining)
+        assertEquals(1, session.objectives.single().remaining)
+    }
+
+    @Test
+    fun victoryTakesPrecedenceWhenObjectivesAreReachedOnLastMove() {
+        val level = Level(
+            "[A, B, A]\n[C, A, D]\n[E, B, C]",
+            maxMoves = 1,
+            tileObjectives = listOf(Level.TileObjective(Tile.A, 3))
+        )
+        val session = GameSession(level, repeatingTiles(Tile.D, Tile.E, Tile.B, Tile.C))
+
+        session.playSwap(Position(1, 0), Position(1, 1))
+
+        assertEquals(GameSession.Outcome.Victory, session.outcome)
+        assertEquals(0, session.movesRemaining)
+    }
+
+    private fun repeatingTiles(vararg tiles: Tile): (Int) -> Tile {
+        var next = 0
+        return { tiles[next++ % tiles.size] }
+    }
+}
