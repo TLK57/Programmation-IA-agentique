@@ -57,6 +57,10 @@
   - des appels `suspend` hors coroutine ;
   - `Colors.TRANSPARENT` introuvable.
 
+## Vérification indépendante (16 décembre 2026)
+
+Recompilation de contrôle sur le PC d'Abdullah (clone propre, JDK 17, 36 tests de l'auteur ajoutés) : la compilation échoue toujours. La première erreur est dans `LevelData.kt`, ligne 14 : un texte ouvert avec trois guillemets n'est refermé qu'avec deux, donc toute la suite du fichier devient du code invalide. Les autres erreurs du journal en découlent en partie. Tests de l'auteur : 0 / 36, non lançables.
+
 ## Observations
 
 **Points forts**
