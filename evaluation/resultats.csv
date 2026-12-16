@@ -1,7 +1,7 @@
 outil,strategie,essai,membre,date,duree_agent_min,nb_prompts,tests_auteur_ok,tests_auteur_total,scenarios_ok,scenarios_comptes,tests_outil,mutants_detectes,mutants_appliques,remplissage_colonne_s,defaut_principal,credits_ou_quota
 claude-code,A,blanc,Abdullah,2026-11-25,81,1,36,36,10,11,67,20,20,,couper la musique fige le jeu,
 github-copilot,A,blanc,Abdullah,2026-11-26,30,1,36,36,9,11,11,14,16,22.5,aucun son ni musique; jeu tres lent,19.3 credits
-chatgpt,A,blanc,Victor,2026-11-25,39,2,0,36,,,,,,,ne compile pas (environ 60 erreurs),
-chatgpt,A2,blanc,Victor,2026-12-08,,1,,36,,,5,,,,sons et musique non branches (annonce),
-antigravity,A,blanc,Salmane,2026-12-01,,,,36,,,7,,,,a verifier,
-reference,manuel,,,,,,,36,,,,,,,,
+chatgpt,A,blanc,Victor,2026-11-25,39,2,0,36,,,,,,,ne compile pas: texte entre triples guillemets mal referme (LevelData.kt l.14),
+chatgpt,A2,blanc,Victor,2026-12-08,,1,0,36,,,5,,,,ne compile pas: onClick sur des objets qui ne sont pas des vues KorGE (Main.kt),
+antigravity,A,blanc,Salmane,2026-12-01,,,0,36,,,7,,,,ne compile pas: Bitmap.slice absent de KorGE 3.4.0 (CandyCrushScene.kt),
+reference,manuel,corrigee,,2026-12-16,,,36,36,,,,,,,R1-R6 et R10 corriges; partie a jouer,
