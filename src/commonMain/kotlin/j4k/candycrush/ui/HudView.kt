@@ -1,5 +1,7 @@
 package j4k.candycrush.ui
 
+import com.soywiz.korge.tween.get
+import com.soywiz.korge.tween.tween
 import com.soywiz.korge.view.Container
 import com.soywiz.korge.view.Image
 import com.soywiz.korge.view.Text
@@ -9,6 +11,7 @@ import com.soywiz.korge.view.scale
 import com.soywiz.korge.view.text
 import com.soywiz.korim.bitmap.Bitmap
 import com.soywiz.korim.text.TextAlignment
+import com.soywiz.korma.interpolation.Easing
 import j4k.candycrush.GameSession
 
 /**
@@ -52,7 +55,24 @@ class HudView(private val assets: GameAssets, session: GameSession) : Container(
         session.level.objectives.zip(objectiveTexts).forEach { (objective, text) ->
             text.text = session.remaining(objective).toString()
         }
-        scoreText.text = session.score.toString()
+        showScore(session.score)
+    }
+
+    /** Affiche le score [score] (mis à jour à chaque vague, EF-19). */
+    fun showScore(score: Int) {
+        scoreText.text = score.toString()
+    }
+
+    /** Affiche « x2 », « x3 »… en grand sous le score, puis l'efface (EF-21). */
+    suspend fun showMultiplier(multiplier: Int) {
+        val label = text(
+            "x$multiplier",
+            textSize = MULTIPLIER_TEXT_SIZE,
+            font = assets.bigFont,
+            alignment = TextAlignment.TOP_RIGHT,
+        ).position(SCORE_RIGHT_X, MULTIPLIER_Y)
+        label.tween(label::alpha[0.0], time = Timings.MULTIPLIER_POPUP, easing = Easing.EASE_IN)
+        label.removeFromParent()
     }
 
     private fun counterText(centerX: Double): Text =
@@ -75,6 +95,8 @@ class HudView(private val assets: GameAssets, session: GameSession) : Container(
         const val SCORE_TEXT_SIZE = 72.0
         const val SCORE_RIGHT_X = 690.0
         const val SCORE_Y = 70.0
+        const val MULTIPLIER_TEXT_SIZE = 96.0
+        const val MULTIPLIER_Y = 150.0
         const val SETTINGS_SIZE = 84.0
         const val SETTINGS_MARGIN = 16.0
     }

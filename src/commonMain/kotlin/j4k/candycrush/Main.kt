@@ -7,10 +7,15 @@ import com.soywiz.korim.color.Colors
 import j4k.candycrush.model.Level
 import j4k.candycrush.ui.BoardView
 import j4k.candycrush.ui.GameAssets
+import j4k.candycrush.ui.GameController
 import j4k.candycrush.ui.HudView
 import j4k.candycrush.ui.ScreenLayout
+import j4k.candycrush.ui.SoundEffects
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlin.coroutines.coroutineContext
 
-/** Point d'entrée du jeu : ouvre la fenêtre en portrait et affiche le niveau (EF-33). */
+/** Point d'entrée du jeu : ouvre la fenêtre en portrait et lance la partie (EF-33). */
 suspend fun main() = Korge(
     width = ScreenLayout.WINDOW_WIDTH,
     height = ScreenLayout.WINDOW_HEIGHT,
@@ -20,13 +25,17 @@ suspend fun main() = Korge(
     bgcolor = Colors.BLACK,
 ) {
     val assets = GameAssets.load()
+    val sounds = SoundEffects.load()
     val session = GameSession(Level.createDefault())
+    // Portée indépendante du bloc de démarrage, pour les animations lancées après celui-ci.
+    val scope = CoroutineScope(coroutineContext + SupervisorJob())
 
     image(assets.background).apply {
         scaledWidth = ScreenLayout.VIRTUAL_WIDTH.toDouble()
         scaledHeight = ScreenLayout.VIRTUAL_HEIGHT.toDouble()
     }
     val field = session.field
-    BoardView(assets, ScreenLayout.positionGrid(field.columnsSize, field.rowSize)).addTo(this).showField(field)
-    HudView(assets, session).addTo(this)
+    val board = BoardView(assets, ScreenLayout.positionGrid(field.columnsSize, field.rowSize)).addTo(this)
+    val hud = HudView(assets, session).addTo(this)
+    GameController(session, board, hud, sounds, scope).start()
 }
