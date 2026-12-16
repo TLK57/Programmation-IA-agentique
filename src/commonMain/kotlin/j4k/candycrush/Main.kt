@@ -2,11 +2,18 @@ package j4k.candycrush
 
 import com.soywiz.korge.Korge
 import com.soywiz.korge.animate.*
+import com.soywiz.korge.input.keys
+import com.soywiz.korge.input.onClick
 import com.soywiz.korge.tween.*
 import com.soywiz.korge.view.*
 import com.soywiz.klock.milliseconds
 import com.soywiz.klock.seconds
+import com.soywiz.korev.Key
+import com.soywiz.korau.sound.NativeSound
+import com.soywiz.korau.sound.NativeSoundChannel
+import com.soywiz.korau.sound.readMusic
 import com.soywiz.korau.sound.readNativeSound
+import com.soywiz.korio.async.delay
 import com.soywiz.korio.async.launchImmediately
 import com.soywiz.korma.geom.Point
 import com.soywiz.korma.interpolation.Easing
@@ -37,8 +44,17 @@ suspend fun main() = Korge(
 ) {
     val background = resourcesVfs["images/background.png"].readBitmap()
     val candySheet = resourcesVfs["images/candy_donuts.png"].readBitmap()
+    val debugSheet = resourcesVfs["images/test_fruits.png"].readBitmap()
     val moveIcon = resourcesVfs["images/text_arrows_move.png"].readBitmap()
     val settingsIcon = resourcesVfs["images/gui_settings.png"].readBitmap()
+    val settingsOpenIcon = resourcesVfs["images/gui_settings_on.png"].readBitmap()
+    val soundOnIcon = resourcesVfs["images/gui_sound_on.png"].readBitmap()
+    val soundOffIcon = resourcesVfs["images/gui_sound_off.png"].readBitmap()
+    val musicOnIcon = resourcesVfs["images/gui_music_on.png"].readBitmap()
+    val musicOffIcon = resourcesVfs["images/gui_music_off.png"].readBitmap()
+    val shuffleIcon = resourcesVfs["images/gui_shuffle.png"].readBitmap()
+    val restartIcon = resourcesVfs["images/gui_restart.png"].readBitmap()
+    val endButtonBitmap = resourcesVfs["images/button.png"].readBitmap()
     val font = resourcesVfs["fonts/candy.fnt"].readBitmapFont()
     val clearSound = resourcesVfs["sounds/clear.mp3"].readNativeSound()
     val wrongSound = resourcesVfs["sounds/wrong_move.mp3"].readNativeSound()
@@ -46,6 +62,10 @@ suspend fun main() = Korge(
     val comboSounds = (2..6).map { multiplier ->
         resourcesVfs["sounds/multi_$multiplier.mp3"].readNativeSound()
     }
+    val musicTracks = listOf(
+        resourcesVfs["music/monkey_drama.mp3"].readMusic(),
+        resourcesVfs["music/monkey_island_puzzler.mp3"].readMusic()
+    )
     val game = GameSession(Level.defaultLevel())
     val mechanics = GameMechanics(game.level.field)
     val stage = this
@@ -92,12 +112,55 @@ suspend fun main() = Korge(
     }
 
     val scoreLabel = text(game.score.toString(), 56.0, HUD_COLOR, font).position(625.0, 28.0)
-    image(settingsIcon) {
+    var isAnimating = false
+    var soundEnabled = true
+    var musicEnabled = false
+    var menuOpen = false
+    var debugMode = false
+    val effectChannels = mutableListOf<NativeSoundChannel>()
+    var musicChannel: NativeSoundChannel? = null
+    var musicGeneration = 0
+
+    val settingsButton = image(settingsIcon) {
         size(68.0, 68.0)
         position(725.0, 8.0)
     }
+    val settingsOpenButton = image(settingsOpenIcon) {
+        size(68.0, 68.0)
+        position(725.0, 8.0)
+        visible = false
+    }
 
-    var isAnimating = false
+    val settingsMenu = container {
+        visible = false
+    }
+    val soundOnButton = settingsMenu.image(soundOnIcon) {
+        size(64.0, 64.0)
+        position(727.0, 84.0)
+    }
+    val soundOffButton = settingsMenu.image(soundOffIcon) {
+        size(64.0, 64.0)
+        position(727.0, 84.0)
+        visible = false
+    }
+    val musicOffButton = settingsMenu.image(musicOffIcon) {
+        size(64.0, 64.0)
+        position(727.0, 156.0)
+    }
+    val musicOnButton = settingsMenu.image(musicOnIcon) {
+        size(64.0, 64.0)
+        position(727.0, 156.0)
+        visible = false
+    }
+    val shuffleButton = settingsMenu.image(shuffleIcon) {
+        size(64.0, 64.0)
+        position(727.0, 228.0)
+    }
+    val restartButton = settingsMenu.image(restartIcon) {
+        size(64.0, 64.0)
+        position(727.0, 300.0)
+    }
+
     val positionGrid = PositionGrid(
         x = gridLeft.toInt(),
         y = FIELD_TOP.toInt(),
@@ -126,11 +189,183 @@ suspend fun main() = Korge(
     }
 
     fun playCombo(multiplier: Int) {
-        comboSounds[(multiplier - 2).coerceIn(0, comboSounds.lastIndex)].play()
+        playSound(comboSounds[(multiplier - 2).coerceIn(0, comboSounds.lastIndex)])
+    }
+
+    fun playSound(sound: NativeSound) {
+        if (soundEnabled) {
+            val channel = sound.play()
+            effectChannels.add(channel)
+            stage.launchImmediately {
+                delay(sound.length.coerceAtLeast(1.milliseconds))
+                effectChannels.remove(channel)
+            }
+        }
+    }
+
+    fun stopMusic() {
+        musicEnabled = false
+        musicGeneration++
+        musicChannel?.stop()
+        musicChannel = null
+    }
+
+    fun startMusic() {
+        if (musicEnabled) return
+        musicEnabled = true
+        val generation = ++musicGeneration
+        stage.launchImmediately {
+            var trackIndex = 0
+            while (musicEnabled && generation == musicGeneration) {
+                val track = musicTracks[trackIndex]
+                val channel = track.play()
+                musicChannel = channel
+                delay(track.length.coerceAtLeast(2.seconds))
+                channel.stop()
+                if (generation == musicGeneration) musicChannel = null
+                trackIndex = (trackIndex + 1) % musicTracks.size
+            }
+        }
+    }
+
+    fun redrawGrid() {
+        for (row in sprites.indices) {
+            for (column in sprites[row].indices) {
+                sprites[row][column]?.removeFromParent()
+                sprites[row][column] = null
+                val tile = game.level.field[column, row]
+                if (tile.isTile()) {
+                    sprites[row][column] = addCandy(
+                        candySheet,
+                        tile,
+                        cellX(Position(column, row)),
+                        cellY(Position(column, row)),
+                        candySize,
+                        if (debugMode) debugSheet else null
+                    )
+                }
+            }
+        }
+    }
+
+    var finishOverlay: Container? = null
+
+    fun closeFinishOverlay() {
+        finishOverlay?.removeFromParent()
+        finishOverlay = null
+    }
+
+    fun resetForReplay() {
+        if (isAnimating) return
+        game.replay()
+        closeFinishOverlay()
+        menuOpen = false
+        settingsMenu.visible = false
+        settingsButton.visible = true
+        settingsOpenButton.visible = false
+        redrawGrid()
+        updateHud(game.score, game.movesRemaining, game.objectives)
+    }
+
+    fun resetForNewGrid() {
+        if (isAnimating) return
+        game.newGrid()
+        closeFinishOverlay()
+        menuOpen = false
+        settingsMenu.visible = false
+        settingsButton.visible = true
+        settingsOpenButton.visible = false
+        redrawGrid()
+        updateHud(game.score, game.movesRemaining, game.objectives)
+    }
+
+    fun showFinishOverlay() {
+        if (finishOverlay != null) return
+        menuOpen = false
+        settingsMenu.visible = false
+        settingsButton.visible = false
+        settingsOpenButton.visible = false
+        val overlay = container {
+            solidRect(VIRTUAL_WIDTH, VIRTUAL_HEIGHT, RGBA(0, 0, 0, 150))
+            roundRect(640.0, 470.0, 24.0, fill = RGBA(246, 239, 230)) {
+                position(85.0, 485.0)
+            }
+            text(
+                if (game.outcome == GameSession.Outcome.Victory) "Bravo !" else "Perdu !",
+                72.0,
+                HUD_COLOR,
+                font
+            ).position(250.0, 520.0)
+        }
+        finishOverlay = overlay
+
+        fun addEndButton(y: Double, label: String, action: () -> Unit) {
+            val button = overlay.image(endButtonBitmap) {
+                size(330.0, 104.0)
+                position(240.0, y)
+            }
+            overlay.text(label, 48.0, RGBA(255, 230, 160), font).position(305.0, y + 24.0)
+            button.onClick { action() }
+        }
+
+        addEndButton(650.0, "Rejouer") { resetForReplay() }
+        addEndButton(790.0, "Nouvelle grille") { resetForNewGrid() }
+    }
+
+    settingsButton.onClick {
+        menuOpen = !menuOpen
+        settingsMenu.visible = menuOpen
+        settingsButton.visible = !menuOpen
+        settingsOpenButton.visible = menuOpen
+    }
+    settingsOpenButton.onClick {
+        menuOpen = false
+        settingsMenu.visible = false
+        settingsButton.visible = true
+        settingsOpenButton.visible = false
+    }
+
+    soundOnButton.onClick {
+        soundEnabled = false
+        effectChannels.forEach { it.stop() }
+        effectChannels.clear()
+        soundOnButton.visible = false
+        soundOffButton.visible = true
+    }
+    soundOffButton.onClick {
+        soundEnabled = true
+        soundOffButton.visible = false
+        soundOnButton.visible = true
+    }
+    musicOffButton.onClick {
+        musicOnButton.visible = true
+        musicOffButton.visible = false
+        startMusic()
+    }
+    musicOnButton.onClick {
+        musicOnButton.visible = false
+        musicOffButton.visible = true
+        stopMusic()
+    }
+    shuffleButton.onClick { resetForNewGrid() }
+    restartButton.onClick { resetForReplay() }
+
+    stage.keys.down {
+        if (isAnimating) return@down
+        when (it.key) {
+            Key.P -> println(game.level.field)
+            Key.D -> {
+                debugMode = !debugMode
+                redrawGrid()
+            }
+            Key.S -> resetForNewGrid()
+            Key.R -> resetForReplay()
+            else -> Unit
+        }
     }
 
     stage.addComponent(DragInput(stage, gridTileSize) { startPoint, endPoint ->
-        if (isAnimating) return@DragInput
+        if (isAnimating || game.outcome != GameSession.Outcome.InProgress) return@DragInput
         val start = pointToCell(startPoint)
         val end = pointToCell(endPoint)
         if (!positionGrid.isOnGrid(start) || !positionGrid.isOnGrid(end)) return@DragInput
@@ -144,7 +379,7 @@ suspend fun main() = Korge(
         isAnimating = true
 
         if (!mechanics.isSwapAllowed(start, end)) {
-            wrongSound.play()
+            playSound(wrongSound)
             stage.launchImmediately {
                 stage.animateSequence {
                     parallel {
@@ -179,7 +414,7 @@ suspend fun main() = Korge(
                 }
 
                 waves.forEach { wave ->
-                    clearSound.play()
+                    playSound(clearSound)
                     if (wave.multiplier > 1) playCombo(wave.multiplier)
 
                     val removedSprites = wave.removedTiles.mapNotNull { cell ->
@@ -220,7 +455,7 @@ suspend fun main() = Korge(
                             )
                         }
                     }
-                    if (movingSprites.isNotEmpty()) dropSound.play()
+                    if (movingSprites.isNotEmpty()) playSound(dropSound)
 
                     val insertedSprites = wave.insertMoves.map { move ->
                         val sprite = addCandy(
@@ -255,7 +490,10 @@ suspend fun main() = Korge(
                         block { comboPopup.removeFromParent() }
                     }
                 }
-                block { isAnimating = false }
+                block {
+                    isAnimating = false
+                    if (game.outcome != GameSession.Outcome.InProgress) showFinishOverlay()
+                }
             }
         }
     })
@@ -266,22 +504,37 @@ private fun com.soywiz.korge.view.Container.addCandy(
     tile: Tile,
     x: Double,
     y: Double,
-    size: Double
+    size: Double,
+    debugSheet: com.soywiz.korim.bitmap.Bitmap? = null
 ): Sprite {
-    val (column, row) = when (tile) {
-        Tile.A -> 3 to 2
-        Tile.B -> 2 to 1
-        Tile.C -> 4 to 0
-        Tile.D -> 4 to 1
-        Tile.E -> 0 to 3
-        else -> error("Type de bonbon inattendu : $tile")
+    val sheet = debugSheet ?: spriteSheet
+    val (column, row, cellSize) = if (debugSheet != null) {
+        val index = when (tile) {
+            Tile.A -> 0
+            Tile.B -> 1
+            Tile.C -> 2
+            Tile.D -> 3
+            Tile.E -> 4
+            else -> error("Type de bonbon inattendu : $tile")
+        }
+        Triple(index % 4, index / 4, 212)
+    } else {
+        val coordinates = when (tile) {
+            Tile.A -> 3 to 2
+            Tile.B -> 2 to 1
+            Tile.C -> 4 to 0
+            Tile.D -> 4 to 1
+            Tile.E -> 0 to 3
+            else -> error("Type de bonbon inattendu : $tile")
+        }
+        Triple(coordinates.first, coordinates.second, CANDY_SHEET_CELL)
     }
     val animation = SpriteAnimation(
-        spriteSheet,
-        CANDY_SHEET_CELL,
-        CANDY_SHEET_CELL,
-        column * CANDY_SHEET_CELL,
-        row * CANDY_SHEET_CELL,
+        sheet,
+        cellSize,
+        cellSize,
+        column * cellSize,
+        row * cellSize,
         1,
         1
     )

@@ -5,6 +5,7 @@ import j4k.candycrush.model.Level
 import j4k.candycrush.model.Tile
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 
 class GameSessionTest {
     @Test
@@ -93,6 +94,54 @@ class GameSessionTest {
 
         assertEquals(GameSession.Outcome.Victory, session.outcome)
         assertEquals(0, session.movesRemaining)
+    }
+
+    @Test
+    fun replayRestoresLevelAndCounters() {
+        val level = Level(
+            "[A, B, A]\n[C, A, D]\n[E, B, C]",
+            "[A, B]\n[C, D]",
+            maxMoves = 2,
+            tileObjectives = listOf(Level.TileObjective(Tile.A, 99))
+        )
+        val session = GameSession(level, repeatingTiles(Tile.D, Tile.E, Tile.B, Tile.C))
+        session.playSwap(Position(1, 0), Position(1, 1))
+        level.reserve!![0, 0] = Tile.E
+
+        session.replay()
+
+        assertEquals(2, session.movesRemaining)
+        assertEquals(0, session.score)
+        assertEquals(GameSession.Outcome.InProgress, session.outcome)
+        assertEquals("[A, B, A]\n[C, A, D]\n[E, B, C]", level.field.toString())
+        assertEquals("[A, B]\n[C, D]", level.reserve.toString())
+        assertEquals(99, session.objectives.single().remaining)
+    }
+
+    @Test
+    fun newGridResetsCountersAndContainsNoMatches() {
+        val level = Level(
+            "[A, B, A]\n[C, A, D]\n[E, B, C]",
+            maxMoves = 2,
+            tileObjectives = listOf(Level.TileObjective(Tile.A, 99))
+        )
+        val session = GameSession(level, repeatingTiles(Tile.D, Tile.E, Tile.B, Tile.C))
+        session.playSwap(Position(1, 0), Position(1, 1))
+        var index = 0
+        val tiles = Tile.values().take(5)
+
+        session.newGrid { tiles[index++ % tiles.size] }
+
+        val mechanics = GameMechanics(level.field)
+        for (row in 0 until level.field.rowSize) {
+            for (column in 0 until level.field.columnsSize) {
+                assertFalse(mechanics.isInRowWithThree(Position(column, row)))
+            }
+        }
+        assertEquals(0, session.score)
+        assertEquals(2, session.movesRemaining)
+        assertEquals(99, session.objectives.single().remaining)
+        assertEquals(GameSession.Outcome.InProgress, session.outcome)
     }
 
     private fun repeatingTiles(vararg tiles: Tile): (Int) -> Tile {

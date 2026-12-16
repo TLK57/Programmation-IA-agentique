@@ -12,6 +12,8 @@ class Level(
 
     /** Réserve de bonbons, ou null si le niveau n'en définit pas. */
     val reserve: GameField? = reserveData?.let(GameField::fromString)
+    private val initialField = field.clone()
+    private val initialReserve = reserve?.clone()
 
     init {
         require(maxMoves >= 0) { "Le nombre de coups ne peut pas être négatif." }
@@ -35,6 +37,22 @@ class Level(
             return tile
         }
         return Tile.randomTile()
+    }
+
+    /** Restaure la grille et la réserve à leur état initial. */
+    fun restoreInitialState() {
+        copyField(initialField, field)
+        if (reserve != null && initialReserve != null) {
+            copyField(initialReserve, reserve)
+        }
+    }
+
+    private fun copyField(source: GameField, target: GameField) {
+        for (row in 0 until source.rowSize) {
+            for (column in 0 until source.columnsSize) {
+                target[column, row] = source[column, row]
+            }
+        }
     }
 
     /** Objectif de collecte pour un type de bonbon. */

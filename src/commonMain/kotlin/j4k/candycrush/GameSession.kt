@@ -8,10 +8,9 @@ import j4k.candycrush.model.TileCell
 /** Gère le score, les objectifs, les réactions en chaîne et la fin d'un niveau. */
 class GameSession(
     val level: Level,
-    tileStore: ((Int) -> Tile)? = null
+    private val tileStore: ((Int) -> Tile)? = null
 ) {
     private val mechanics = GameMechanics(level.field)
-    private val nextTile: (Int) -> Tile = tileStore ?: { column -> level.getNextTile(column) }
     private val collected = mutableMapOf<Tile, Int>()
 
     /** Score total accumulé pendant la partie. */
@@ -62,7 +61,9 @@ class GameSession(
             val points = removedTiles.size * POINTS_PER_TILE * multiplier
             score += points
             val dropMoves = mechanics.dropAllToGround()
-            val insertMoves = mechanics.getNewTileMoves(nextTile)
+            val insertMoves = mechanics.getNewTileMoves { column ->
+                tileStore?.invoke(column) ?: level.getNextTile(column)
+            }
             mechanics.insert(insertMoves)
             waves.add(
                 WaveResult(
@@ -86,6 +87,44 @@ class GameSession(
             else -> Outcome.InProgress
         }
         return waves
+    }
+
+    /** Recharge la grille d'origine et réinitialise tous les compteurs. */
+    fun replay() {
+        level.restoreInitialState()
+        resetCounters()
+    }
+
+    /** Mélange la grille sans créer d'alignement et réinitialise les compteurs. */
+    fun newGrid(tileStore: () -> Tile = { Tile.randomTile() }) {
+        level.restoreInitialState()
+        for (row in 0 until level.field.rowSize) {
+            for (column in 0 until level.field.columnsSize) {
+                var tile: Tile
+                do {
+                    tile = tileStore()
+                } while (!tile.isTile() || createsMatchAt(column, row, tile))
+                level.field[column, row] = tile
+            }
+        }
+        resetCounters()
+    }
+
+    private fun createsMatchAt(column: Int, row: Int, tile: Tile): Boolean {
+        val createsHorizontal = column >= 2 &&
+            level.field[column - 1, row] == tile &&
+            level.field[column - 2, row] == tile
+        val createsVertical = row >= 2 &&
+            level.field[column, row - 1] == tile &&
+            level.field[column, row - 2] == tile
+        return createsHorizontal || createsVertical
+    }
+
+    private fun resetCounters() {
+        collected.clear()
+        score = 0
+        movesRemaining = level.maxMoves
+        outcome = Outcome.InProgress
     }
 
     private fun findMatchesThrough(positions: List<Position>): List<MatchLine> {
