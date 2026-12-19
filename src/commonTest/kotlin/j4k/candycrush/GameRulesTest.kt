@@ -140,6 +140,15 @@ class GameRulesTest {
         assertEquals(listOf(TileObjective(Tile.A, 18), TileObjective(Tile.C, 22)), level.objectives)
     }
 
+    /** Vérifie que le type d'objectif est accessible via Level. */
+    @Test
+    fun `objectif de tuile est expose par Level`() {
+        val objective = Level.TileObjective(Tile.A, 18)
+        val level = Level("[A]", objectives = listOf(objective))
+
+        assertEquals(objective, level.objectives.single())
+    }
+
     /** Vérifie les conversions entre pixels et positions de cases. */
     @Test
     fun `position grille convertit pixels et positions`() {

@@ -1,8 +1,5 @@
 package j4k.candycrush.model
 
-/** Objectif de collecte d'un type de bonbon. */
-data class TileObjective(val tile: Tile, val goal: Int)
-
 /** Niveau en mémoire, avec grille de départ, réserve et paramètres par défaut du jeu. */
 class Level(
     levelData: String,
@@ -10,6 +7,9 @@ class Level(
     val initialMoves: Int = DEFAULT_MOVES,
     val objectives: List<TileObjective> = DEFAULT_OBJECTIVES
 ) {
+    /** Objectif de collecte d'un type de bonbon. */
+    data class TileObjective(val tile: Tile, val goal: Int)
+
     /** Grille mutable de la partie. */
     val field: GameField = GameField.fromString(levelData)
 
@@ -69,3 +69,6 @@ class Level(
         val DEFAULT_OBJECTIVES = listOf(TileObjective(Tile.A, 18), TileObjective(Tile.C, 22))
     }
 }
+
+/** Alias conservant le nom historique de l'objectif dans le paquet. */
+typealias TileObjective = Level.TileObjective
