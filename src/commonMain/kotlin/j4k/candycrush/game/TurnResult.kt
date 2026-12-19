@@ -20,6 +20,7 @@ enum class GameStatus {
 /**
  * Une vague « suppression → chute → remplissage » : bonbons supprimés ([removed], chacun une seule fois),
  * déplacements de chute ([drops]), nouveaux bonbons ([inserts]), [multiplier] appliqué et [points] gagnés.
+ * [isChainReaction] est faux pour la première vague du coup (produite par l'échange), vrai pour les suivantes.
  */
 data class Wave(
     val multiplier: Int,
@@ -27,7 +28,11 @@ data class Wave(
     val drops: List<Move>,
     val inserts: List<InsertMove>,
     val points: Int,
-)
+    val isChainReaction: Boolean,
+) {
+    /** Vrai si cette vague doit jouer un son de combo (EF-15) : seulement les vagues de réaction en chaîne. */
+    val playsComboSound: Boolean get() = isChainReaction
+}
 
 /**
  * Résultat d'une tentative d'échange entre [from] et [to] : [accepted] indique si l'échange était valide ;

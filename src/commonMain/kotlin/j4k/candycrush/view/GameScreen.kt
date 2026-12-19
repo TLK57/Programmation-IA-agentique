@@ -100,7 +100,7 @@ class GameScreen(
         var score = scoreBefore
         for (wave in result.waves) {
             audio.playClear()
-            audio.playCombo(wave.multiplier)
+            if (wave.playsComboSound) audio.playCombo(wave.multiplier)
             board.animateRemoval(wave.removed)
             score += wave.points
             wave.removed.forEach { collected[it.tile] = (collected[it.tile] ?: 0) + 1 }

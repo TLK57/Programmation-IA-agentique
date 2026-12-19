@@ -73,6 +73,23 @@ class GameSessionTest {
     }
 
     @Test
+    fun crossAlignmentWithoutChainReactionPlaysNoComboSound() {
+        val game = session(crossGrid, { sequenceOf(Tile.A, Tile.E, Tile.C, Tile.B, Tile.A) })
+        val wave = game.playMove(pos(1, 2), pos(1, 3)).waves.single()
+        assertEquals(2, wave.multiplier)
+        assertFalse(wave.isChainReaction)
+        assertFalse(wave.playsComboSound)
+    }
+
+    @Test
+    fun onlyChainReactionWavesPlayComboSound() {
+        val game = session(simpleGrid, { sequenceOf(Tile.D, Tile.D, Tile.D, Tile.D, Tile.D, Tile.D, Tile.A, Tile.B, Tile.C) })
+        val waves = game.playMove(pos(2, 2), pos(3, 2)).waves
+        assertEquals(listOf(false, true, true), waves.map { it.isChainReaction })
+        assertEquals(listOf(false, true, true), waves.map { it.playsComboSound })
+    }
+
+    @Test
     fun multiplierRestartsAtEachMove() {
         val game = session(simpleGrid, { cycleOf(Tile.D, Tile.D, Tile.D, Tile.A, Tile.B, Tile.C) })
         val first = game.playMove(pos(2, 2), pos(3, 2))

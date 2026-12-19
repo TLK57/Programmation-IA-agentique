@@ -73,7 +73,7 @@ class GameSession(
         var multiplier = ScoreRules.firstWaveMultiplier(firstAlignments.size)
         var toRemove: Set<Position> = firstAlignments.flatten().toSet()
         while (toRemove.isNotEmpty()) {
-            waves += playWave(mechanics, toRemove, multiplier)
+            waves += playWave(mechanics, toRemove, multiplier, isChainReaction = waves.isNotEmpty())
             toRemove = mechanics.findAllAlignedPositions()
             multiplier++
         }
@@ -88,7 +88,12 @@ class GameSession(
             .map { run -> run.map { it.position }.toSet() }
             .toSet()
 
-    private fun playWave(mechanics: GameMechanics, positions: Set<Position>, multiplier: Int): Wave {
+    private fun playWave(
+        mechanics: GameMechanics,
+        positions: Set<Position>,
+        multiplier: Int,
+        isChainReaction: Boolean,
+    ): Wave {
         val removed = positions.sortedWith(compareBy({ it.row }, { it.column })).map { field.getTileCell(it) }
         removed.forEach { mechanics.removeTile(it.position) }
         collect(removed)
@@ -97,7 +102,7 @@ class GameSession(
         val drops = mechanics.dropAllToGround()
         val inserts = mechanics.getNewTileMoves { column -> level.getNextTile(column) }
         mechanics.insert(inserts)
-        return Wave(multiplier, removed, drops, inserts, points)
+        return Wave(multiplier, removed, drops, inserts, points, isChainReaction)
     }
 
     private fun collect(removed: List<TileCell>) {
