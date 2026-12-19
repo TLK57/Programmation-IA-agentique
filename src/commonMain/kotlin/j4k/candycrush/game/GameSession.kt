@@ -41,8 +41,6 @@ class GameSession(
 
     private val collected: MutableMap<Tile, Int> = mutableMapOf()
 
-    private var multiplier: Int = ScoreRules.BASE_MULTIPLIER
-
     /** Objectifs du niveau. */
     val objectives: List<Level.TileObjective> get() = level.objectives
 
@@ -72,12 +70,13 @@ class GameSession(
     private fun resolveWaves(mechanics: GameMechanics, from: Position, to: Position): List<Wave> {
         val waves = mutableListOf<Wave>()
         val firstAlignments = alignmentsThrough(mechanics, listOf(from, to))
-        multiplier = maxOf(multiplier, ScoreRules.firstWaveMultiplier(firstAlignments.size))
+        // EF-18 : le multiplicateur est propre au coup et repart de sa valeur initiale à chaque nouveau coup.
+        var multiplier = ScoreRules.firstWaveMultiplier(firstAlignments.size)
         var toRemove: Set<Position> = firstAlignments.flatten().toSet()
         while (toRemove.isNotEmpty()) {
             waves += playWave(mechanics, toRemove, multiplier)
             toRemove = mechanics.findAllAlignedPositions()
-            if (toRemove.isNotEmpty()) multiplier++
+            multiplier++
         }
         return waves
     }
@@ -144,7 +143,6 @@ class GameSession(
     }
 
     private fun resetCounters() {
-        multiplier = ScoreRules.BASE_MULTIPLIER
         score = 0
         movesLeft = level.maxMoves
         collected.clear()

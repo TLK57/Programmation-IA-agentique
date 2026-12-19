@@ -85,6 +85,26 @@ class GameSessionTest {
     }
 
     @Test
+    fun simpleAlignmentAfterChainReactionScoresAtMultiplierOne() {
+        // EF-18 (régression) : après une chaîne montée jusqu'à x3, un simple alignement de 3 doit valoir 60 points en x1.
+        val game = session(
+            simpleGrid,
+            { cycleOf(Tile.D, Tile.D, Tile.D, Tile.D, Tile.D, Tile.D, Tile.A, Tile.B, Tile.C, Tile.A, Tile.B, Tile.C) },
+        )
+        val first = game.playMove(pos(2, 2), pos(3, 2))
+        assertEquals(listOf(1, 2, 3), first.waves.map { it.multiplier })
+        assertEquals("[A, B, C, E]\n[B, C, D, B]\n[C, D, E, B]", game.field.toString())
+
+        // Ligne du haut A, B, B, E : échanger (3,0) et (3,1) forme B, B, B, sans réaction en chaîne (recharge A, B, C).
+        game.field[2, 0] = Tile.B
+        val second = game.playMove(pos(3, 0), pos(3, 1))
+        assertTrue(second.accepted)
+        assertEquals(listOf(1), second.waves.map { it.multiplier })
+        assertEquals(3 * 20, second.points)
+        assertEquals(first.points + 60, game.score)
+    }
+
+    @Test
     fun scoreRulesComputePoints() {
         assertEquals(60, ScoreRules.wavePoints(removedCount = 3, multiplier = 1))
         assertEquals(240, ScoreRules.wavePoints(removedCount = 4, multiplier = 3))
