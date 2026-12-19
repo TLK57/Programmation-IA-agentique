@@ -94,6 +94,7 @@ suspend fun main() = Korge(
     val hud = container()
     val candyViews = mutableMapOf<Position, Image>()
     val effectsLayer = container()
+    var endScreenPanel: View? = null
     var shownScore = session.score
     var shownMoves = session.remainingMoves
     var shownObjectives = session.level.objectives.associate { it.tile to session.remainingFor(it.tile) }
@@ -101,6 +102,7 @@ suspend fun main() = Korge(
     lateinit var showSettings: () -> Unit
     lateinit var showHud: () -> Unit
     lateinit var showEndScreen: () -> Unit
+    lateinit var dismissEndScreen: () -> Unit
 
     fun drawGrid() {
         grid.removeChildren()
@@ -179,11 +181,13 @@ suspend fun main() = Korge(
         button(shuffleTexture, shuffleHoverTexture, shuffleClickTexture, 710, 400).onClick {
             if (locked) return@onClick
             session.shuffle()
+            dismissEndScreen()
             refresh()
         }
         button(restartTexture, restartHoverTexture, restartClickTexture, 710, 475).onClick {
             if (locked) return@onClick
             session.restart()
+            dismissEndScreen()
             refresh()
         }
     }
@@ -401,20 +405,26 @@ suspend fun main() = Korge(
         }
     }
 
+    dismissEndScreen = {
+        endScreenPanel?.removeFromParent()
+        endScreenPanel = null
+    }
+
     showEndScreen = {
         val panel = container()
+        endScreenPanel = panel
         panel.image(messageTexture).xy(115, 500).size(580, 350)
         val title = if (session.state == GameState.WON) "Bravo !" else "Perdu !"
         panel.text(title, textSize = 54.0, font = font).xy(300, 555)
         panel.image(buttonTexture).xy(205, 680).size(190, 65).onClick {
             session.restart()
-            panel.removeFromParent()
+            dismissEndScreen()
             refresh()
         }
         panel.text("Rejouer", textSize = 31.0, font = smallFont).xy(248, 695)
         panel.image(buttonTexture).xy(415, 680).size(245, 65).onClick {
             session.shuffle()
-            panel.removeFromParent()
+            dismissEndScreen()
             refresh()
         }
         panel.text("Nouvelle grille", textSize = 29.0, font = smallFont).xy(437, 696)
