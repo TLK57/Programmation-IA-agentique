@@ -44,7 +44,10 @@ private const val POINTS_TEXT_SIZE = 64.0
  * Affichage animé de la grille : un sprite par bonbon, positionné grâce à [grid].
  * Ne contient aucune règle : il rejoue à l'écran ce que la logique a calculé.
  */
-class BoardView(parent: Container, private val assets: Assets, private val grid: PositionGrid) {
+class BoardView(parent: Container, private val assets: Assets, grid: PositionGrid) {
+
+    /** La grille de pixels utilisée ; à changer (puis appeler [rebuild]) quand les dimensions du niveau changent. */
+    var grid: PositionGrid = grid
 
     private val layer: Container = parent.container()
     private val sprites = mutableMapOf<Position, Image>()

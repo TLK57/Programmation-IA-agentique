@@ -53,9 +53,20 @@ private const val MULTIPLIER_CENTER_X = 560.0
 class HudView(parent: Container, private val assets: Assets, objectives: List<Level.TileObjective>) {
 
     private val root: Container = parent.container()
-    private val movesText: Label = counter(0, Image(assets.movesIcon))
-    private val objectiveTexts: Map<Tile, Label> = objectives.withIndex().associate { (index, objective) ->
-        objective.tile to counter(index + 1, Image(assets.candies.getValue(objective.tile)))
+    private val movesText: Label = counter(root, 0, Image(assets.movesIcon))
+    private val objectivesLayer: Container = root.container()
+    private var objectiveTexts: Map<Tile, Label> = emptyMap()
+
+    init {
+        setObjectives(objectives)
+    }
+
+    /** Remplace les compteurs d'objectifs par ceux de [objectives] (changement de niveau). */
+    fun setObjectives(objectives: List<Level.TileObjective>) {
+        objectivesLayer.removeChildren()
+        objectiveTexts = objectives.withIndex().associate { (index, objective) ->
+            objective.tile to counter(objectivesLayer, index + 1, Image(assets.candies.getValue(objective.tile)))
+        }
     }
     private val scoreText = Label(root, assets.bigFont, SCORE_TEXT_SIZE, Layout.SCORE_RIGHT, SCORE_CENTER_Y, ALIGN_END, ALIGN_CENTER, "0")
     private val multiplierText = Label(root, assets.bigFont, MULTIPLIER_TEXT_SIZE, MULTIPLIER_CENTER_X, MULTIPLIER_CENTER_Y, ALIGN_CENTER, ALIGN_CENTER)
@@ -89,12 +100,12 @@ class HudView(parent: Container, private val assets: Assets, objectives: List<Le
         multiplierText.view.alpha = 0.0
     }
 
-    private fun counter(slot: Int, icon: Image): Label {
+    private fun counter(layer: Container, slot: Int, icon: Image): Label {
         val x = FIRST_COUNTER_X + slot * COUNTER_SPACING
-        icon.addTo(root)
+        icon.addTo(layer)
         icon.anchor(0.5, 0.5)
         icon.scale = COUNTER_ICON_SIZE / maxOf(icon.width, icon.height)
         icon.position(x, Layout.HUD_TOP)
-        return Label(root, assets.smallFont, COUNTER_TEXT_SIZE, x, COUNTER_TEXT_TOP, ALIGN_CENTER)
+        return Label(layer, assets.smallFont, COUNTER_TEXT_SIZE, x, COUNTER_TEXT_TOP, ALIGN_CENTER)
     }
 }

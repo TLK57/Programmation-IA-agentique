@@ -3,9 +3,9 @@ package j4k.candycrush.game
 import j4k.candycrush.GameMechanics
 import j4k.candycrush.MIN_ALIGNMENT
 import j4k.candycrush.math.PositionGrid.Position
-import j4k.candycrush.model.DefaultLevel
 import j4k.candycrush.model.GameField
 import j4k.candycrush.model.Level
+import j4k.candycrush.model.Levels
 import j4k.candycrush.model.Tile
 import j4k.candycrush.model.TileCell
 
@@ -13,16 +13,36 @@ import j4k.candycrush.model.TileCell
  * Une partie : le niveau en cours, le score, les coups restants et les objectifs.
  * Joue un coup complet (échange, vagues de réactions en chaîne, fin de niveau) sans aucun affichage.
  *
- * [levelFactory] crée le niveau d'origine (appelé au départ et à chaque « Rejouer ») ;
+ * [levelFactories] crée chaque niveau dans l'ordre (appelé au chargement du niveau et à chaque « Rejouer ») ;
  * [randomTile] fournit les bonbons de « Mélanger » (injectable pour des tests déterministes).
  */
 class GameSession(
-    private val levelFactory: () -> Level = { DefaultLevel.create() },
+    private val levelFactories: List<() -> Level> = Levels.factories(),
     private val randomTile: () -> Tile = { Tile.randomTile() },
 ) {
+    /** Une partie d'un seul niveau, créé par [levelFactory]. */
+    constructor(levelFactory: () -> Level, randomTile: () -> Tile = { Tile.randomTile() }) :
+        this(listOf(levelFactory), randomTile)
+
+    init {
+        require(levelFactories.isNotEmpty()) { "Il faut au moins un niveau" }
+    }
+
+    /** Indice (à partir de 0) du niveau en cours dans la suite des niveaux. */
+    var levelIndex: Int = 0
+        private set
+
+    private val levelFactory: () -> Level get() = levelFactories[levelIndex]
+
     /** Le niveau en cours (grille et réserve). */
     var level: Level = levelFactory()
         private set
+
+    /** Vrai s'il existe un niveau après le niveau en cours. */
+    val hasNextLevel: Boolean get() = levelIndex < levelFactories.lastIndex
+
+    /** Vrai si le joueur peut passer au niveau suivant : il a gagné le niveau en cours et ce n'est pas le dernier. */
+    val canGoToNextLevel: Boolean get() = status == GameStatus.WON && hasNextLevel
 
     /** La grille en cours. */
     val field: GameField get() = level.field
@@ -110,10 +130,21 @@ class GameSession(
         else -> GameStatus.PLAYING
     }
 
-    /** Rejouer / Recommencer (EF-31) : recharge le niveau d'origine et remet tous les compteurs à zéro. */
+    /** Rejouer / Recommencer (EF-31) : recharge le niveau en cours tel qu'à l'origine et remet tous les compteurs à zéro. */
     fun restart() {
         level = levelFactory()
         resetCounters()
+    }
+
+    /**
+     * Suivant : charge le niveau suivant et remet tous les compteurs à zéro.
+     * Sans effet (et renvoie `false`) si le niveau en cours n'est pas gagné ou s'il est le dernier.
+     */
+    fun nextLevel(): Boolean {
+        if (!canGoToNextLevel) return false
+        levelIndex++
+        restart()
+        return true
     }
 
     /**

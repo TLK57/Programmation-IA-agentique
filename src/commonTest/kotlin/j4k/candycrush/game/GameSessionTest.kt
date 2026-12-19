@@ -4,6 +4,7 @@ import j4k.candycrush.GameMechanics
 import j4k.candycrush.cycleOf
 import j4k.candycrush.model.DefaultLevel
 import j4k.candycrush.model.Level
+import j4k.candycrush.model.SecondLevel
 import j4k.candycrush.model.Tile
 import j4k.candycrush.pos
 import j4k.candycrush.sequenceOf
@@ -204,5 +205,123 @@ class GameSessionTest {
         assertEquals(0, game.score)
         assertEquals(listOf(18, 22), game.objectives.map { game.remaining(it) })
         assertEquals(DefaultLevel.GRID.replace(",", ", "), game.field.toString())
+    }
+
+    // --- Enchaînement des niveaux ---
+
+    /** Partie à deux niveaux : un premier niveau gagné en un coup, puis le vrai niveau 2. */
+    private fun twoLevelSession(firstObjectiveGoal: Int = 3, maxMoves: Int = 10) = GameSession(
+        levelFactories = listOf(
+            { Level(simpleGrid, null, maxMoves, listOf(Level.TileObjective(Tile.A, firstObjectiveGoal)), cycleOf(Tile.A, Tile.A, Tile.C)) },
+            { SecondLevel.create(cycleOf(Tile.B, Tile.D)) },
+        ),
+    )
+
+    @Test
+    fun defaultGameStartsAtLevelOneWithANextLevel() {
+        val game = GameSession()
+        assertEquals(0, game.levelIndex)
+        assertTrue(game.hasNextLevel)
+        assertFalse(game.canGoToNextLevel)
+    }
+
+    @Test
+    fun nextLevelIsRefusedWhilePlaying() {
+        val game = twoLevelSession()
+        assertFalse(game.nextLevel())
+        assertEquals(0, game.levelIndex)
+        assertEquals(simpleGrid, game.field.toString())
+    }
+
+    @Test
+    fun nextLevelIsRefusedAfterDefeat() {
+        val game = twoLevelSession(firstObjectiveGoal = 18, maxMoves = 1)
+        game.playMove(pos(2, 2), pos(3, 2))
+        assertEquals(GameStatus.LOST, game.status)
+        assertFalse(game.canGoToNextLevel)
+        assertFalse(game.nextLevel())
+        assertEquals(0, game.levelIndex)
+    }
+
+    @Test
+    fun winningFirstLevelAllowsLoadingSecondLevelWithFreshCounters() {
+        val game = twoLevelSession()
+        game.playMove(pos(2, 2), pos(3, 2))
+        assertEquals(GameStatus.WON, game.status)
+        assertTrue(game.canGoToNextLevel)
+
+        assertTrue(game.nextLevel())
+
+        assertEquals(1, game.levelIndex)
+        assertEquals(SecondLevel.GRID.replace(",", ", "), game.field.toString())
+        assertEquals(6, game.field.columnsSize)
+        assertEquals(8, game.field.rowSize)
+        assertEquals(30, game.movesLeft)
+        assertEquals(0, game.score)
+        assertEquals(GameStatus.PLAYING, game.status)
+        assertEquals(SecondLevel.OBJECTIVES, game.objectives)
+        assertEquals(listOf(15, 15), game.objectives.map { game.remaining(it) })
+        assertEquals(0, game.collectedCount(Tile.A))
+    }
+
+    @Test
+    fun lastLevelOffersNoNextLevelEvenWhenWon() {
+        val game = GameSession(
+            levelFactories = listOf(
+                { Level(simpleGrid, null, 10, listOf(Level.TileObjective(Tile.A, 3)), cycleOf(Tile.A, Tile.A, Tile.C)) },
+                { Level(simpleGrid, null, 10, listOf(Level.TileObjective(Tile.A, 3)), cycleOf(Tile.A, Tile.A, Tile.C)) },
+            ),
+        )
+        game.playMove(pos(2, 2), pos(3, 2))
+        assertTrue(game.nextLevel())
+        game.playMove(pos(2, 2), pos(3, 2))
+        assertEquals(GameStatus.WON, game.status)
+        assertFalse(game.hasNextLevel)
+        assertFalse(game.canGoToNextLevel)
+        assertFalse(game.nextLevel())
+        assertEquals(1, game.levelIndex)
+    }
+
+    @Test
+    fun restartOnSecondLevelReloadsSecondLevel() {
+        val game = twoLevelSession()
+        game.playMove(pos(2, 2), pos(3, 2))
+        game.nextLevel()
+        val original = game.field.toString()
+        val originalReserve = game.level.reserve.toString()
+        // Premier échange valide de la grille du niveau 2.
+        val move = game.field.positions().flatMap { p -> listOf(p to pos(p.column + 1, p.row), p to pos(p.column, p.row + 1)) }
+            .first { (a, b) -> GameMechanics(game.field).isSwapAllowed(a, b) }
+        assertTrue(game.playMove(move.first, move.second).accepted)
+        assertEquals(29, game.movesLeft)
+
+        game.restart()
+
+        assertEquals(1, game.levelIndex)
+        assertEquals(original, game.field.toString())
+        assertEquals(originalReserve, game.level.reserve.toString())
+        assertEquals(30, game.movesLeft)
+        assertEquals(0, game.score)
+        assertEquals(SecondLevel.OBJECTIVES, game.objectives)
+    }
+
+    @Test
+    fun shuffleOnSecondLevelKeepsItsDimensionsAndCounters() {
+        val game = GameSession(
+            levelFactories = listOf(
+                { Level(simpleGrid, null, 10, listOf(Level.TileObjective(Tile.A, 3)), cycleOf(Tile.A, Tile.A, Tile.C)) },
+                { SecondLevel.create() },
+            ),
+            randomTile = cycleOf(Tile.A, Tile.A, Tile.A, Tile.B, Tile.B, Tile.C),
+        )
+        game.playMove(pos(2, 2), pos(3, 2))
+        game.nextLevel()
+        game.shuffle()
+        assertEquals(1, game.levelIndex)
+        assertEquals(6, game.field.columnsSize)
+        assertEquals(8, game.field.rowSize)
+        assertTrue(GameMechanics(game.field).findAllAlignedPositions().isEmpty())
+        assertEquals(30, game.movesLeft)
+        assertEquals(SecondLevel.OBJECTIVES, game.objectives)
     }
 }

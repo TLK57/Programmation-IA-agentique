@@ -87,3 +87,52 @@ object DefaultLevel {
     fun create(tileSupplier: () -> Tile = { Tile.randomTile() }): Level =
         Level(GRID, RESERVE, MAX_MOVES, OBJECTIVES, tileSupplier)
 }
+
+/** Les données du niveau 2. */
+object SecondLevel {
+    /** Grille de départ, 6 colonnes × 8 lignes. */
+    val GRID: String = """
+        [C,B,D,A,A,E]
+        [A,C,E,A,E,B]
+        [A,A,D,D,A,B]
+        [E,D,A,E,A,E]
+        [A,E,E,D,B,A]
+        [E,B,C,D,B,E]
+        [A,E,C,E,A,E]
+        [E,B,A,E,A,A]
+    """.trimIndent()
+
+    /** Réserve, 6 colonnes × 2 lignes (le bonbon le plus bas de chaque colonne sort en premier). */
+    val RESERVE: String = """
+        [E,B,D,E,D,C]
+        [D,E,D,C,C,B]
+    """.trimIndent()
+
+    /** Nombre de coups disponibles. */
+    const val MAX_MOVES: Int = 30
+
+    /** Nombre de bonbons B à collecter. */
+    const val GOAL_B: Int = 15
+
+    /** Nombre de bonbons E à collecter. */
+    const val GOAL_E: Int = 15
+
+    /** Objectifs du niveau : 15 bonbons B et 15 bonbons E. */
+    val OBJECTIVES: List<Level.TileObjective> = listOf(
+        Level.TileObjective(Tile.B, GOAL_B),
+        Level.TileObjective(Tile.E, GOAL_E),
+    )
+
+    /** Crée le niveau 2, avec une source de bonbons au hasard remplaçable. */
+    fun create(tileSupplier: () -> Tile = { Tile.randomTile() }): Level =
+        Level(GRID, RESERVE, MAX_MOVES, OBJECTIVES, tileSupplier)
+}
+
+/** La suite des niveaux du jeu, dans l'ordre où le joueur les enchaîne. */
+object Levels {
+    /** Une fabrique par niveau (niveau 1, puis niveau 2), toutes branchées sur la même source [tileSupplier]. */
+    fun factories(tileSupplier: () -> Tile = { Tile.randomTile() }): List<() -> Level> = listOf(
+        { DefaultLevel.create(tileSupplier) },
+        { SecondLevel.create(tileSupplier) },
+    )
+}

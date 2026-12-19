@@ -1,9 +1,11 @@
 package j4k.candycrush.model
 
+import j4k.candycrush.GameMechanics
 import j4k.candycrush.sequenceOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class LevelTest {
 
@@ -56,5 +58,42 @@ class LevelTest {
         assertEquals(listOf(Tile.D, Tile.E), List(2) { level.getNextTile(0) })
         assertEquals(listOf(Tile.B, Tile.D), List(2) { level.getNextTile(4) })
         assertEquals(Tile.A, level.getNextTile(0))
+    }
+
+    // --- Niveau 2 ---
+
+    @Test
+    fun secondLevelMatchesItsSpecification() {
+        val level = SecondLevel.create()
+        assertEquals(30, level.maxMoves)
+        assertEquals(listOf(Level.TileObjective(Tile.B, 15), Level.TileObjective(Tile.E, 15)), level.objectives)
+        assertEquals(6, level.field.columnsSize)
+        assertEquals(8, level.field.rowSize)
+        assertEquals("[C, B, D, A, A, E]", level.field.getRow(0).toString())
+        assertEquals("[E, B, A, E, A, A]", level.field.getRow(7).toString())
+        assertEquals("[E, B, D, E, D, C]\n[D, E, D, C, C, B]", level.reserve.toString())
+    }
+
+    @Test
+    fun secondLevelStartsWithoutAlignment() {
+        assertTrue(GameMechanics(SecondLevel.create().field).findAllAlignedPositions().isEmpty())
+    }
+
+    @Test
+    fun secondLevelReserveFeedsEachColumnBeforeRandom() {
+        val level = SecondLevel.create(tileSupplier = sequenceOf(Tile.A))
+        assertEquals(listOf(Tile.D, Tile.E), List(2) { level.getNextTile(0) })
+        assertEquals(listOf(Tile.B, Tile.C), List(2) { level.getNextTile(5) })
+        assertEquals(Tile.A, level.getNextTile(5))
+    }
+
+    @Test
+    fun levelsAreLevelOneThenLevelTwo() {
+        val levels = Levels.factories().map { it() }
+        assertEquals(2, levels.size)
+        assertEquals(DefaultLevel.OBJECTIVES, levels[0].objectives)
+        assertEquals(DefaultLevel.GRID.replace(",", ", "), levels[0].field.toString())
+        assertEquals(SecondLevel.OBJECTIVES, levels[1].objectives)
+        assertEquals(SecondLevel.GRID.replace(",", ", "), levels[1].field.toString())
     }
 }

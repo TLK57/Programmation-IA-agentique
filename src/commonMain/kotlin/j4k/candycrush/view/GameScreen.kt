@@ -31,8 +31,8 @@ class GameScreen(
     private val scope: CoroutineScope,
 ) {
     private val session = GameSession()
-    private val grid = Layout.positionGrid(session.field.columnsSize, session.field.rowSize)
-    private val swipeDetector = SwipeDetector(grid)
+    private var grid = gridForCurrentLevel()
+    private var swipeDetector = SwipeDetector(grid)
     private val board: BoardView
     private val hud: HudView
     private val dialog: EndDialog
@@ -43,7 +43,7 @@ class GameScreen(
         board = BoardView(stage, assets, grid)
         hud = HudView(stage, assets, session.objectives)
         SettingsMenu(stage, assets, audio, onShuffle = ::shuffle, onRestart = ::restart)
-        dialog = EndDialog(stage, assets, onReplay = ::restart, onNewGrid = ::shuffle)
+        dialog = EndDialog(stage, assets, onReplay = ::restart, onNewGrid = ::shuffle, onNext = ::nextLevel)
         refreshAll()
         installPointerInput()
         installDebugKeys()
@@ -93,7 +93,9 @@ class GameScreen(
         hud.setMoves(session.movesLeft)
         board.animateSwap(swipe.from, swipe.to)
         playWaves(result, scoreBefore, collectedBefore.toMutableMap())
-        if (result.status != GameStatus.PLAYING) dialog.show(won = result.status == GameStatus.WON)
+        if (result.status != GameStatus.PLAYING) {
+            dialog.show(won = result.status == GameStatus.WON, canGoNext = session.canGoToNextLevel)
+        }
     }
 
     private suspend fun playWaves(result: TurnResult, scoreBefore: Int, collected: MutableMap<Tile, Int>) {
@@ -118,7 +120,7 @@ class GameScreen(
         if (wave.multiplier > 1) scope.launch { hud.flashMultiplier(wave.multiplier) }
     }
 
-    /** Rejouer / Recommencer (EF-31) : arrête les animations et recharge le niveau d'origine. */
+    /** Rejouer / Recommencer (EF-31) : arrête les animations et recharge le niveau en cours tel qu'à l'origine. */
     private fun restart() {
         stopTurn()
         session.restart()
@@ -131,6 +133,20 @@ class GameScreen(
         session.shuffle()
         refreshAll()
     }
+
+    /** Suivant : arrête les animations, charge le niveau suivant et adapte la grille et les objectifs affichés. */
+    private fun nextLevel() {
+        stopTurn()
+        if (!session.nextLevel()) return
+        grid = gridForCurrentLevel()
+        swipeDetector = SwipeDetector(grid)
+        board.grid = grid
+        hud.setObjectives(session.objectives)
+        refreshAll()
+    }
+
+    /** Grille de pixels adaptée au nombre de colonnes et de lignes du niveau en cours. */
+    private fun gridForCurrentLevel() = Layout.positionGrid(session.field.columnsSize, session.field.rowSize)
 
     private fun stopTurn() {
         turnJob?.cancel()
