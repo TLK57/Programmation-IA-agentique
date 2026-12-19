@@ -67,6 +67,25 @@ class Level(
 
         /** Objectifs initiaux du niveau officiel. */
         val DEFAULT_OBJECTIVES = listOf(TileObjective(Tile.A, 18), TileObjective(Tile.C, 22))
+
+        /** Grille initiale du niveau officiel, en notation texte. */
+        const val DEFAULT_FIELD_DATA = """
+            [D,B,A,B,D]
+            [B,E,C,A,B]
+            [B,E,C,C,B]
+            [C,C,E,C,D]
+            [B,B,C,A,D]
+            [A,C,B,E,E]
+            [D,E,E,B,A]
+            [E,D,A,E,C]
+            [E,A,D,C,B]
+        """
+
+        /** Réserve initiale du niveau officiel, en notation texte. */
+        const val DEFAULT_RESERVE_DATA = """
+            [E,C,B,A,D]
+            [D,A,E,C,B]
+        """
     }
 }
 

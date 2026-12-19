@@ -149,6 +149,22 @@ class GameRulesTest {
         assertEquals(objective, level.objectives.single())
     }
 
+    /** Vérifie que le niveau officiel centralisé conserve ses dimensions et paramètres. */
+    @Test
+    fun `niveau officiel fournit sa grille et sa reserve de depart`() {
+        val level = Level(Level.DEFAULT_FIELD_DATA, Level.DEFAULT_RESERVE_DATA)
+
+        assertEquals(5, level.field.columnsSize)
+        assertEquals(9, level.field.rowSize)
+        assertEquals(5, level.reserve?.columnsSize)
+        assertEquals(2, level.reserve?.rowSize)
+        assertEquals(42, level.initialMoves)
+        assertEquals(
+            listOf(Level.TileObjective(Tile.A, 18), Level.TileObjective(Tile.C, 22)),
+            level.objectives
+        )
+    }
+
     /** Vérifie les conversions entre pixels et positions de cases. */
     @Test
     fun `position grille convertit pixels et positions`() {
