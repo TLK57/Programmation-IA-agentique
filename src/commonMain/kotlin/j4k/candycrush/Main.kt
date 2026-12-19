@@ -86,6 +86,7 @@ suspend fun main() = Korge(
     var musicEnabled = false
     var settingsOpen = false
     var locked = false
+    var turnGeneration = 0
     var dragStart: Position? = null
     var dragOriginX = 0.0
     var dragOriginY = 0.0
@@ -103,6 +104,18 @@ suspend fun main() = Korge(
     lateinit var showHud: () -> Unit
     lateinit var showEndScreen: () -> Unit
     lateinit var dismissEndScreen: () -> Unit
+
+    fun resetBoard(shuffle: Boolean) {
+        turnGeneration++
+        locked = false
+        dragStart = null
+        playingEffects.forEach { it.stop() }
+        playingEffects.clear()
+        effectsLayer.removeChildren()
+        if (shuffle) session.shuffle() else session.restart()
+        dismissEndScreen()
+        refresh()
+    }
 
     fun drawGrid() {
         grid.removeChildren()
@@ -179,16 +192,10 @@ suspend fun main() = Korge(
             }
         }
         button(shuffleTexture, shuffleHoverTexture, shuffleClickTexture, 710, 400).onClick {
-            if (locked) return@onClick
-            session.shuffle()
-            dismissEndScreen()
-            refresh()
+            resetBoard(shuffle = true)
         }
         button(restartTexture, restartHoverTexture, restartClickTexture, 710, 475).onClick {
-            if (locked) return@onClick
-            session.restart()
-            dismissEndScreen()
-            refresh()
+            resetBoard(shuffle = false)
         }
     }
 
@@ -206,7 +213,6 @@ suspend fun main() = Korge(
         }
         hud.text("SCORE $shownScore", textSize = 37.0, font = font).xy(500, 35)
         button(settingsTexture, settingsHoverTexture, settingsClickTexture, 710, 175).onClick {
-            if (locked) return@onClick
             settingsOpen = !settingsOpen
             refresh()
         }
@@ -228,7 +234,7 @@ suspend fun main() = Korge(
         }
     }
 
-    suspend fun animateSwap(a: Position, b: Position, keepSwapped: Boolean) {
+    suspend fun animateSwap(a: Position, b: Position, keepSwapped: Boolean, generation: Int) {
         val first = candyViews[a] ?: return
         val second = candyViews[b] ?: return
         val firstX = first.x
@@ -236,6 +242,7 @@ suspend fun main() = Korge(
         val secondX = second.x
         val secondY = second.y
         for (step in 1..SWAP_ANIMATION_STEPS) {
+            if (generation != turnGeneration) return
             val progress = step.toDouble() / SWAP_ANIMATION_STEPS
             first.x = firstX + (secondX - firstX) * progress
             first.y = firstY + (secondY - firstY) * progress
@@ -243,11 +250,13 @@ suspend fun main() = Korge(
             second.y = secondY + (firstY - secondY) * progress
             delay(ANIMATION_FRAME_MILLIS)
         }
+        if (generation != turnGeneration) return
         if (keepSwapped) {
             candyViews[a] = second
             candyViews[b] = first
         } else {
             for (step in 1..SWAP_ANIMATION_STEPS) {
+                if (generation != turnGeneration) return
                 val progress = 1.0 - step.toDouble() / SWAP_ANIMATION_STEPS
                 first.x = firstX + (secondX - firstX) * progress
                 first.y = firstY + (secondY - firstY) * progress
@@ -258,17 +267,19 @@ suspend fun main() = Korge(
         }
     }
 
-    suspend fun animateRemoval(positions: List<Position>) {
+    suspend fun animateRemoval(positions: List<Position>, generation: Int) {
         val views = positions.mapNotNull { candyViews[it] }
         for (step in 1..REMOVE_ANIMATION_STEPS) {
+            if (turnGeneration != generation) return
             val alpha = 1.0 - step.toDouble() / REMOVE_ANIMATION_STEPS
             views.forEach { it.alpha = alpha }
             delay(ANIMATION_FRAME_MILLIS)
         }
+        if (turnGeneration != generation) return
         positions.forEach { position -> candyViews.remove(position)?.removeFromParent() }
     }
 
-    suspend fun animateDrop(moves: List<Move>) {
+    suspend fun animateDrop(moves: List<Move>, generation: Int) {
         val occupancy = candyViews.toMutableMap()
         val startingPositions = mutableMapOf<Image, Position>()
         val endingPositions = mutableMapOf<Image, Position>()
@@ -283,6 +294,7 @@ suspend fun main() = Korge(
         } ?: 0
         val steps = longestDrop * DROP_STEPS_PER_ROW
         for (step in 1..steps) {
+            if (turnGeneration != generation) return
             startingPositions.forEach { (candy, from) ->
                 val to = endingPositions.getValue(candy)
                 val progress = step.toDouble() / steps
@@ -291,11 +303,12 @@ suspend fun main() = Korge(
             }
             delay(ANIMATION_FRAME_MILLIS)
         }
+        if (turnGeneration != generation) return
         candyViews.clear()
         candyViews.putAll(occupancy)
     }
 
-    suspend fun animateInsertions(insertions: List<InsertMove>) {
+    suspend fun animateInsertions(insertions: List<InsertMove>, generation: Int) {
         val countsByColumn = insertions.groupingBy { it.target.column }.eachCount()
         val insertIndex = mutableMapOf<Int, Int>()
         val startingRows = mutableMapOf<Image, Double>()
@@ -321,6 +334,7 @@ suspend fun main() = Korge(
         val longestDrop = views.maxOfOrNull { targetRows.getValue(it) - startingRows.getValue(it) } ?: 0.0
         val steps = (longestDrop * FILL_STEPS_PER_ROW).toInt().coerceAtLeast(1)
         for (step in 1..steps) {
+            if (turnGeneration != generation) return
             views.forEach { candy ->
                 val distance = targetRows.getValue(candy) - startingRows.getValue(candy)
                 val progress = (step.toDouble() / (distance * FILL_STEPS_PER_ROW)).coerceAtMost(1.0)
@@ -332,7 +346,7 @@ suspend fun main() = Korge(
         }
     }
 
-    suspend fun showWaveMessages(wave: WaveResult) {
+    suspend fun showWaveMessages(wave: WaveResult, generation: Int) {
         val centerColumn = wave.removed.map { it.column }.average()
         val centerRow = wave.removed.map { it.row }.average()
         val pointsLabel = effectsLayer.text("+${wave.points}", textSize = 40.0, font = font).xy(
@@ -346,6 +360,7 @@ suspend fun main() = Korge(
         }
         val duration = if (comboLabel == null) POINTS_ANIMATION_STEPS else COMBO_ANIMATION_STEPS
         for (step in 1..duration) {
+            if (turnGeneration != generation) return
             val pointsProgress = (step.toDouble() / POINTS_ANIMATION_STEPS).coerceAtMost(1.0)
             pointsLabel.y = GRID_TOP + centerRow * CELL_SIZE - POINTS_RISE_PIXELS * pointsProgress
             pointsLabel.alpha = 1.0 - pointsProgress
@@ -367,21 +382,25 @@ suspend fun main() = Korge(
         ) return
 
         locked = true
+        val generation = turnGeneration
         val containsCandies = session.level.field[start].isTile() && session.level.field[end].isTile()
         try {
             if (!containsCandies) return
             if (!GameMechanics(session.level.field).isSwapAllowed(start, end)) {
-                animateSwap(start, end, keepSwapped = false)
+                animateSwap(start, end, keepSwapped = false, generation = generation)
+                if (turnGeneration != generation) return
                 playEffect("wrong_move")
                 return
             }
 
-            animateSwap(start, end, keepSwapped = true)
+            animateSwap(start, end, keepSwapped = true, generation = generation)
+            if (turnGeneration != generation) return
             val turn = session.playSwap(start, end)
             shownMoves = turn.remainingMoves
             showHud()
             turn.waves.forEachIndexed { index, wave ->
-                animateRemoval(wave.removed)
+                animateRemoval(wave.removed, generation)
+                if (turnGeneration != generation) return
                 shownScore = wave.scoreAfterWave
                 shownObjectives = wave.remainingObjectives
                 showHud()
@@ -389,19 +408,22 @@ suspend fun main() = Korge(
                     if (index == 0) "clear"
                     else "multi_${wave.multiplier.coerceAtMost(MAX_COMBO_SOUND_LEVEL)}"
                 )
-                animateDrop(wave.dropMoves)
+                animateDrop(wave.dropMoves, generation)
+                if (turnGeneration != generation) return
                 if (wave.dropMoves.isNotEmpty() && soundEnabled) {
                     playingEffects += dropSound.play()
                 }
-                animateInsertions(wave.insertions)
-                showWaveMessages(wave)
+                animateInsertions(wave.insertions, generation)
+                if (turnGeneration != generation) return
+                showWaveMessages(wave, generation)
+                if (turnGeneration != generation) return
             }
             shownScore = turn.score
             shownObjectives = session.level.objectives.associate { it.tile to session.remainingFor(it.tile) }
             showHud()
             if (session.state != GameState.PLAYING) showEndScreen()
         } finally {
-            locked = false
+            if (turnGeneration == generation) locked = false
         }
     }
 
