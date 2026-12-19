@@ -41,6 +41,8 @@ class GameSession(
     var remainingMoves: Int = level.initialMoves
         private set
 
+    private var multiplier = 1
+
     /** Score total de la partie. */
     var score: Int = 0
         private set
@@ -63,7 +65,7 @@ class GameSession(
         val initialMultiplier = if (firstWaveGroups.distinct().size > 1) 2 else 1
         remainingMoves = (remainingMoves - 1).coerceAtLeast(0)
         val waves = mutableListOf<WaveResult>()
-        var multiplier = initialMultiplier
+        multiplier = maxOf(multiplier, initialMultiplier)
         var matches = cellsIn(firstWaveGroups)
         while (matches.isNotEmpty()) {
             val removed = matches.toList()
@@ -100,6 +102,7 @@ class GameSession(
         score = 0
         collected.keys.toList().forEach { collected[it] = 0 }
         state = GameState.PLAYING
+        multiplier = 1
     }
 
     /** Remplace la grille par une grille aléatoire sans alignements et réinitialise les objectifs. */
@@ -123,6 +126,7 @@ class GameSession(
         score = 0
         collected.keys.toList().forEach { collected[it] = 0 }
         state = GameState.PLAYING
+        multiplier = 1
     }
 
     private fun wouldMakeMatch(position: Position, tile: Tile): Boolean {
