@@ -124,6 +124,58 @@ class GameRulesTest {
         assertEquals(listOf(TileObjective(Tile.A, 18), TileObjective(Tile.C, 22)), level.objectives)
     }
 
+    /** Vérifie les grilles, la réserve et les objectifs des deux niveaux officiels. */
+    @Test
+    fun `niveaux officiels conservent leurs configurations`() {
+        val first = Level.firstLevel()
+        assertEquals(5, first.field.columnsSize)
+        assertEquals(9, first.field.rowSize)
+        assertEquals(
+            """
+                [D, B, A, B, D]
+                [B, E, C, A, B]
+                [B, E, C, C, B]
+                [C, C, E, C, D]
+                [B, B, C, A, D]
+                [A, C, B, E, E]
+                [D, E, E, B, A]
+                [E, D, A, E, C]
+                [E, A, D, C, B]
+            """.trimIndent(),
+            first.field.toString()
+        )
+        assertEquals("[E, C, B, A, D]\n[D, A, E, C, B]", first.reserve.toString())
+        assertEquals(42, first.initialMoves)
+        assertEquals(listOf(TileObjective(Tile.A, 18), TileObjective(Tile.C, 22)), first.objectives)
+
+        val second = Level.secondLevel()
+        assertEquals(
+            """
+                [C, B, D, A, A, E]
+                [A, C, E, A, E, B]
+                [A, A, D, D, A, B]
+                [E, D, A, E, A, E]
+                [A, E, E, D, B, A]
+                [E, B, C, D, B, E]
+                [A, E, C, E, A, E]
+                [E, B, A, E, A, A]
+            """.trimIndent(),
+            second.field.toString()
+        )
+        assertEquals(6, second.reserve?.columnsSize)
+        assertEquals(2, second.reserve?.rowSize)
+        assertEquals("[E, B, D, E, D, C]\n[D, E, D, C, C, B]", second.reserve.toString())
+        assertEquals(30, second.initialMoves)
+        assertEquals(listOf(TileObjective(Tile.B, 15), TileObjective(Tile.E, 15)), second.objectives)
+
+        val session = GameSession(second)
+        second.field[0, 0] = Tile.E
+        assertEquals(Tile.D, second.getNextTile(0))
+        session.restart()
+        assertEquals(Tile.C, second.field[0, 0])
+        assertEquals(Tile.D, second.getNextTile(0))
+    }
+
     /** Vérifie les conversions entre pixels et positions de cases. */
     @Test
     fun `position grille convertit pixels et positions`() {

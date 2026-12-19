@@ -66,22 +66,9 @@ suspend fun main() = Korge(
     var musicChannel: SoundChannel? = null
     var musicGeneration = 0
 
-    val startingField = """
-        [D,B,A,B,D]
-        [B,E,C,A,B]
-        [B,E,C,C,B]
-        [C,C,E,C,D]
-        [B,B,C,A,D]
-        [A,C,B,E,E]
-        [D,E,E,B,A]
-        [E,D,A,E,C]
-        [E,A,D,C,B]
-    """.trimIndent()
-    val reserve = """
-        [E,C,B,A,D]
-        [D,A,E,C,B]
-    """.trimIndent()
-    val session = GameSession(Level(startingField, reserve))
+    val levels = listOf(Level.firstLevel(), Level.secondLevel())
+    var currentLevelIndex = 0
+    var session = GameSession(levels[currentLevelIndex])
     var soundEnabled = true
     var musicEnabled = false
     var settingsOpen = false
@@ -89,8 +76,25 @@ suspend fun main() = Korge(
     var dragStart: Position? = null
     var dragOriginX = 0.0
     var dragOriginY = 0.0
-    val gridX = (VIRTUAL_WIDTH - GRID_COLUMNS * CELL_SIZE) / 2.0
-    val grid = container { xy(gridX, GRID_TOP.toDouble()) }
+    var cellSize = CELL_SIZE
+    var gridX = 0.0
+    val grid = container()
+    fun configureGrid() {
+        val field = session.level.field
+        cellSize = minOf(
+            CELL_SIZE,
+            (VIRTUAL_WIDTH - GRID_HORIZONTAL_MARGIN) / field.columnsSize,
+            (VIRTUAL_HEIGHT - GRID_TOP - GRID_BOTTOM_MARGIN) / field.rowSize
+        )
+        gridX = (VIRTUAL_WIDTH - field.columnsSize * cellSize) / 2.0
+        grid.xy(gridX, GRID_TOP.toDouble())
+    }
+    fun tileX(column: Int): Double = column * cellSize + cellSize * 0.075
+    fun tileY(row: Number): Double = row.toDouble() * cellSize + cellSize * 0.075
+    fun gridPosition(x: Double, y: Double): Position =
+        Position(floor(x / cellSize).toInt(), floor(y / cellSize).toInt())
+
+    configureGrid()
     val hud = container()
     val candyViews = mutableMapOf<Position, Image>()
     val effectsLayer = container()
@@ -110,9 +114,9 @@ suspend fun main() = Korge(
                 val sprite = candyImages[session.level.field[column, row]] ?: continue
                 val position = Position(column, row)
                 candyViews[position] = grid.image(sprite).xy(
-                    column * CELL_SIZE + CELL_SIZE * 0.075,
-                    row * CELL_SIZE + CELL_SIZE * 0.075
-                ).size(CELL_SIZE * 0.85, CELL_SIZE * 0.85)
+                    tileX(column),
+                    tileY(row)
+                ).size(cellSize * 0.85, cellSize * 0.85)
             }
         }
     }
@@ -307,7 +311,7 @@ suspend fun main() = Korge(
             val view = grid.image(sprite).xy(
                 tileX(column),
                 tileY(startRow.toInt())
-            ).size(CELL_SIZE * 0.85, CELL_SIZE * 0.85)
+            ).size(cellSize * 0.85, cellSize * 0.85)
             view.alpha = 0.0
             candyViews[insertion.target] = view
             startingRows[view] = startRow
@@ -332,8 +336,8 @@ suspend fun main() = Korge(
         val centerColumn = wave.removed.map { it.column }.average()
         val centerRow = wave.removed.map { it.row }.average()
         val pointsLabel = effectsLayer.text("+${wave.points}", textSize = 40.0, font = font).xy(
-            gridX + centerColumn * CELL_SIZE,
-            GRID_TOP + centerRow * CELL_SIZE
+            gridX + centerColumn * cellSize,
+            GRID_TOP + centerRow * cellSize
         )
         val comboLabel = if (wave.multiplier > 1) {
             effectsLayer.text("x${wave.multiplier}", textSize = 64.0, font = font).xy(570, 110)
@@ -343,7 +347,7 @@ suspend fun main() = Korge(
         val duration = if (comboLabel == null) POINTS_ANIMATION_STEPS else COMBO_ANIMATION_STEPS
         for (step in 1..duration) {
             val pointsProgress = (step.toDouble() / POINTS_ANIMATION_STEPS).coerceAtMost(1.0)
-            pointsLabel.y = GRID_TOP + centerRow * CELL_SIZE - POINTS_RISE_PIXELS * pointsProgress
+            pointsLabel.y = GRID_TOP + centerRow * cellSize - POINTS_RISE_PIXELS * pointsProgress
             pointsLabel.alpha = 1.0 - pointsProgress
             comboLabel?.alpha = (1.0 - step.toDouble() / COMBO_ANIMATION_STEPS).coerceAtLeast(0.0)
             delay(ANIMATION_FRAME_MILLIS)
@@ -358,7 +362,8 @@ suspend fun main() = Korge(
         if (locked || session.state != GameState.PLAYING || start == null) return
         val deltaX = kotlin.math.abs(start.column - end.column)
         val deltaY = kotlin.math.abs(start.row - end.row)
-        if (end.column !in 0 until GRID_COLUMNS || end.row !in 0 until GRID_ROWS ||
+        if (end.column !in 0 until session.level.field.columnsSize ||
+            end.row !in 0 until session.level.field.rowSize ||
             deltaX + deltaY != 1
         ) return
 
@@ -418,6 +423,16 @@ suspend fun main() = Korge(
             refresh()
         }
         panel.text("Nouvelle grille", textSize = 29.0, font = smallFont).xy(437, 696)
+        if (session.state == GameState.WON && currentLevelIndex == 0) {
+            panel.image(buttonTexture).xy(310, 755).size(190, 65).onClick {
+                currentLevelIndex++
+                session = GameSession(levels[currentLevelIndex])
+                configureGrid()
+                panel.removeFromParent()
+                refresh()
+            }
+            panel.text("Suivant", textSize = 31.0, font = smallFont).xy(355, 770)
+        }
     }
 
     drawGrid()
@@ -430,15 +445,16 @@ suspend fun main() = Korge(
             dragOriginY = point.y
             val position = gridPosition(point.x, point.y)
             dragStart = position.takeIf {
-                it.column in 0 until GRID_COLUMNS && it.row in 0 until GRID_ROWS
+                it.column in 0 until session.level.field.columnsSize &&
+                    it.row in 0 until session.level.field.rowSize
             }
         }
     }
     grid.onMove { event ->
         if (dragStart != null) {
             val point = event.currentPosLocal
-            if (kotlin.math.abs(point.x - dragOriginX) >= CELL_SIZE ||
-                kotlin.math.abs(point.y - dragOriginY) >= CELL_SIZE
+            if (kotlin.math.abs(point.x - dragOriginX) >= cellSize ||
+                kotlin.math.abs(point.y - dragOriginY) >= cellSize
             ) {
                 processDrop(gridPosition(point.x, point.y))
             }
@@ -452,10 +468,10 @@ suspend fun main() = Korge(
 
 private const val VIRTUAL_WIDTH = 810
 private const val VIRTUAL_HEIGHT = 1440
-private const val GRID_COLUMNS = 5
-private const val GRID_ROWS = 9
 private const val CELL_SIZE = 125
 private const val GRID_TOP = 265
+private const val GRID_HORIZONTAL_MARGIN = 60
+private const val GRID_BOTTOM_MARGIN = 40
 private const val SPRITE_SIZE = 212
 private const val SWAP_ANIMATION_STEPS = 6
 private const val REMOVE_ANIMATION_STEPS = 8
@@ -467,10 +483,3 @@ private const val POINTS_ANIMATION_STEPS = 40
 private const val COMBO_ANIMATION_STEPS = 60
 private const val POINTS_RISE_PIXELS = 60
 private const val MUSIC_POLL_MILLIS = 100L
-
-private fun tileX(column: Int): Double = column * CELL_SIZE + CELL_SIZE * 0.075
-
-private fun tileY(row: Number): Double = row.toDouble() * CELL_SIZE + CELL_SIZE * 0.075
-
-private fun gridPosition(x: Double, y: Double): Position =
-    Position(floor(x / CELL_SIZE).toInt(), floor(y / CELL_SIZE).toInt())

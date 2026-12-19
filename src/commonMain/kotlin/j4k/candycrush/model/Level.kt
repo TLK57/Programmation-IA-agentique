@@ -67,5 +67,44 @@ class Level(
 
         /** Objectifs initiaux du niveau officiel. */
         val DEFAULT_OBJECTIVES = listOf(TileObjective(Tile.A, 18), TileObjective(Tile.C, 22))
+
+        /** Crée le premier niveau avec sa configuration historique. */
+        fun firstLevel() = Level(
+            """
+                [D,B,A,B,D]
+                [B,E,C,A,B]
+                [B,E,C,C,B]
+                [C,C,E,C,D]
+                [B,B,C,A,D]
+                [A,C,B,E,E]
+                [D,E,E,B,A]
+                [E,D,A,E,C]
+                [E,A,D,C,B]
+            """.trimIndent(),
+            """
+                [E,C,B,A,D]
+                [D,A,E,C,B]
+            """.trimIndent()
+        )
+
+        /** Crée le second niveau, plus large et avec deux objectifs de collecte. */
+        fun secondLevel() = Level(
+            """
+                [C,B,D,A,A,E]
+                [A,C,E,A,E,B]
+                [A,A,D,D,A,B]
+                [E,D,A,E,A,E]
+                [A,E,E,D,B,A]
+                [E,B,C,D,B,E]
+                [A,E,C,E,A,E]
+                [E,B,A,E,A,A]
+            """.trimIndent(),
+            """
+                [E,B,D,E,D,C]
+                [D,E,D,C,C,B]
+            """.trimIndent(),
+            initialMoves = 30,
+            objectives = listOf(TileObjective(Tile.B, 15), TileObjective(Tile.E, 15))
+        )
     }
 }
