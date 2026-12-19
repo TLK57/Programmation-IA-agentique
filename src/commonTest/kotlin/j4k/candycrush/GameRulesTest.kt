@@ -198,6 +198,29 @@ class GameRulesTest {
         assertEquals(180, session.score)
     }
 
+    /** Vérifie que le multiplicateur repart à ×1 au début du coup suivant. */
+    @Test
+    fun `multiplicateur revient a un apres une reaction en chaine`() {
+        val level = Level(
+            "[A, B, A]\n[B, A, C]\n[C, B, A]",
+            objectives = listOf(TileObjective(Tile.A, 99)),
+            initialMoves = 2
+        )
+        val refills = listOf(Tile.A, Tile.A, Tile.A, Tile.B, Tile.D, Tile.E, Tile.A, Tile.C, Tile.D)
+        var index = 0
+        val session = GameSession(level, tileStore = { refills[index++] })
+
+        val chainResult = session.playSwap(Position(1, 0), Position(1, 1))
+        assertEquals(2, chainResult.waves.size)
+        assertEquals(2, chainResult.waves.last().multiplier)
+
+        val nextTurn = session.playSwap(Position(0, 0), Position(1, 0))
+        assertTrue(nextTurn.accepted)
+        assertEquals(1, nextTurn.waves.size)
+        assertEquals(1, nextTurn.waves.single().multiplier)
+        assertEquals(60, nextTurn.waves.single().points)
+    }
+
     /** Vérifie explicitement la défaite lorsque le dernier coup ne suffit pas aux objectifs. */
     @Test
     fun `defeat arrive lorsque le dernier coup est depense sans objectif atteint`() {

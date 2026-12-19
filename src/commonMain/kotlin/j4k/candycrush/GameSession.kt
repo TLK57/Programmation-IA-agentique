@@ -65,7 +65,7 @@ class GameSession(
         val initialMultiplier = if (firstWaveGroups.distinct().size > 1) 2 else 1
         remainingMoves = (remainingMoves - 1).coerceAtLeast(0)
         val waves = mutableListOf<WaveResult>()
-        multiplier = maxOf(multiplier, initialMultiplier)
+        multiplier = initialMultiplier
         var matches = cellsIn(firstWaveGroups)
         while (matches.isNotEmpty()) {
             val removed = matches.toList()
