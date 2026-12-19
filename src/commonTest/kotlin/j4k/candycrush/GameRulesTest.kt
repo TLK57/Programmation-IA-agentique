@@ -113,6 +113,22 @@ class GameRulesTest {
         assertEquals("[B, E]\n[A, E]\n[C, A]\n[D, B]", field.toString())
     }
 
+    /** Vérifie que les types de déplacement sont accessibles via GameMechanics. */
+    @Test
+    fun `deplacements et insertions sont exposes par GameMechanics`() {
+        val move = GameMechanics.Move(
+            target = Position(0, 1),
+            tile = Position(0, 0)
+        )
+        val insertion = GameMechanics.InsertMove(Position(0, 0), Tile.A)
+        val lowerInsertion = GameMechanics.InsertMove(Position(0, 2), Tile.B)
+
+        assertEquals(Position(0, 1), move.target)
+        assertEquals(Position(0, 0), move.tile)
+        assertEquals(Tile.A, insertion.tile)
+        assertTrue(lowerInsertion < insertion)
+    }
+
     /** Vérifie l'ordre de consommation et le compactage de la réserve. */
     @Test
     fun `reserve distribue les bonbons du bas vers le haut`() {

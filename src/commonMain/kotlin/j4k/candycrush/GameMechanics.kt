@@ -6,18 +6,18 @@ import j4k.candycrush.model.GameField
 import j4k.candycrush.model.Tile
 import j4k.candycrush.model.TileCell
 
-/** Déplacement d'un bonbon existant vers un trou. */
-data class Move(val target: Position, val tile: Position)
-
-/** Insertion d'un nouveau bonbon, ordonnée du bas vers le haut. */
-data class InsertMove(val target: Position, val tile: Tile) : Comparable<InsertMove> {
-    /** Compare deux insertions du bas vers le haut, puis de gauche à droite. */
-    override fun compareTo(other: InsertMove): Int =
-        compareValuesBy(this, other, { -it.target.row }, { it.target.column })
-}
-
 /** Règles de manipulation et de résolution d'une grille. */
 class GameMechanics(val field: GameField) {
+    /** Déplacement d'un bonbon existant vers un trou. */
+    data class Move(val target: Position, val tile: Position)
+
+    /** Insertion d'un nouveau bonbon, ordonnée du bas vers le haut. */
+    data class InsertMove(val target: Position, val tile: Tile) : Comparable<InsertMove> {
+        /** Compare deux insertions du bas vers le haut, puis de gauche à droite. */
+        override fun compareTo(other: InsertMove): Int =
+            compareValuesBy(this, other, { -it.target.row }, { it.target.column })
+    }
+
     /** Échange le contenu des deux positions indiquées. */
     fun swapTiles(a: Position, b: Position) {
         val first = field[a]
@@ -164,3 +164,9 @@ class GameMechanics(val field: GameField) {
         const val MIN_MATCH_SIZE = 3
     }
 }
+
+/** Alias conservant le nom historique du déplacement dans le paquet. */
+typealias Move = GameMechanics.Move
+
+/** Alias conservant le nom historique de l'insertion dans le paquet. */
+typealias InsertMove = GameMechanics.InsertMove
