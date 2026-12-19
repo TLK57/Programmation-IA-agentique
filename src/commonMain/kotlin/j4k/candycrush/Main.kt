@@ -4,15 +4,16 @@ import com.soywiz.korge.Korge
 import com.soywiz.korge.animate.*
 import com.soywiz.korge.input.keys
 import com.soywiz.korge.input.onClick
+import com.soywiz.korge.input.touch
 import com.soywiz.korge.tween.*
 import com.soywiz.korge.view.*
 import com.soywiz.klock.milliseconds
 import com.soywiz.klock.seconds
 import com.soywiz.korev.Key
-import com.soywiz.korau.sound.NativeSound
-import com.soywiz.korau.sound.NativeSoundChannel
+import com.soywiz.korau.sound.Sound
+import com.soywiz.korau.sound.SoundChannel
 import com.soywiz.korau.sound.readMusic
-import com.soywiz.korau.sound.readNativeSound
+import com.soywiz.korau.sound.readSound
 import com.soywiz.korio.async.delay
 import com.soywiz.korio.async.launchImmediately
 import com.soywiz.korma.geom.Point
@@ -58,11 +59,11 @@ suspend fun main() = Korge(
     val restartIcon = resourcesVfs["images/gui_restart.png"].readBitmap()
     val endButtonBitmap = resourcesVfs["images/button.png"].readBitmap()
     val font = resourcesVfs["fonts/candy.fnt"].readBitmapFont()
-    val clearSound = resourcesVfs["sounds/clear.mp3"].readNativeSound()
-    val wrongSound = resourcesVfs["sounds/wrong_move.mp3"].readNativeSound()
-    val dropSound = resourcesVfs["sounds/drop_ground.mp3"].readNativeSound()
+    val clearSound = resourcesVfs["sounds/clear.mp3"].readSound()
+    val wrongSound = resourcesVfs["sounds/wrong_move.mp3"].readSound()
+    val dropSound = resourcesVfs["sounds/drop_ground.mp3"].readSound()
     val comboSounds = (2..6).map { multiplier ->
-        resourcesVfs["sounds/multi_$multiplier.mp3"].readNativeSound()
+        resourcesVfs["sounds/multi_$multiplier.mp3"].readSound()
     }
     val musicTracks = listOf(
         resourcesVfs["music/monkey_drama.mp3"].readMusic(),
@@ -119,8 +120,8 @@ suspend fun main() = Korge(
     var musicEnabled = false
     var menuOpen = false
     var debugMode = false
-    val effectChannels = mutableListOf<NativeSoundChannel>()
-    var musicChannel: NativeSoundChannel? = null
+    val effectChannels = mutableListOf<SoundChannel>()
+    var musicChannel: SoundChannel? = null
     var musicGeneration = 0
 
     val settingsButton = image(settingsIcon) {
@@ -190,19 +191,19 @@ suspend fun main() = Korge(
         }
     }
 
-    fun playCombo(multiplier: Int) {
-        playSound(comboSounds[(multiplier - 2).coerceIn(0, comboSounds.lastIndex)])
-    }
-
-    fun playSound(sound: NativeSound) {
+    fun playSound(sound: Sound) {
         if (soundEnabled) {
-            val channel = sound.play()
-            effectChannels.add(channel)
             stage.launchImmediately {
+                val channel = sound.play()
+                effectChannels.add(channel)
                 delay(sound.length.coerceAtLeast(1.milliseconds))
                 effectChannels.remove(channel)
             }
         }
+    }
+
+    fun playCombo(multiplier: Int) {
+        playSound(comboSounds[(multiplier - 2).coerceIn(0, comboSounds.lastIndex)])
     }
 
     fun stopMusic() {
@@ -352,9 +353,10 @@ suspend fun main() = Korge(
     shuffleButton.onClick { resetForNewGrid() }
     restartButton.onClick { resetForReplay() }
 
-    stage.keys.down {
-        if (isAnimating) return@down
-        when (it.key) {
+    stage.keys {
+        down {
+            if (isAnimating) return@down
+            when (it.key) {
             Key.P -> println(game.level.field)
             Key.D -> {
                 debugMode = !debugMode
@@ -363,10 +365,11 @@ suspend fun main() = Korge(
             Key.S -> resetForNewGrid()
             Key.R -> resetForReplay()
             else -> Unit
+            }
         }
     }
 
-    stage.addComponent(DragInput(
+    val dragInput = DragInput(
         stage,
         gridTileSize,
         { !isAnimating && game.outcome == GameSession.Outcome.InProgress }
@@ -387,14 +390,14 @@ suspend fun main() = Korge(
         if (!mechanics.isSwapAllowed(start, end)) {
             playSound(wrongSound)
             stage.launchImmediately {
-                stage.animateSequence {
+                stage.animate {
                     parallel {
-                        firstSprite.moveTo(cellX(end), cellY(end), 0.2.seconds, Easing.LINEAR)
-                        secondSprite.moveTo(cellX(start), cellY(start), 0.2.seconds, Easing.LINEAR)
+                        moveTo(firstSprite, cellX(end), cellY(end), 0.2.seconds, Easing.LINEAR)
+                        moveTo(secondSprite, cellX(start), cellY(start), 0.2.seconds, Easing.LINEAR)
                     }
                     parallel {
-                        firstSprite.moveTo(cellX(start), cellY(start), 0.2.seconds, Easing.LINEAR)
-                        secondSprite.moveTo(cellX(end), cellY(end), 0.2.seconds, Easing.LINEAR)
+                        moveTo(firstSprite, cellX(start), cellY(start), 0.2.seconds, Easing.LINEAR)
+                        moveTo(secondSprite, cellX(end), cellY(end), 0.2.seconds, Easing.LINEAR)
                     }
                     block { isAnimating = false }
                 }
@@ -409,10 +412,10 @@ suspend fun main() = Korge(
         }
         movesLabel.text = game.movesRemaining.toString()
         stage.launchImmediately {
-            stage.animateSequence {
+            stage.animate {
                 parallel {
-                    firstSprite.moveTo(cellX(end), cellY(end), 0.2.seconds, Easing.LINEAR)
-                    secondSprite.moveTo(cellX(start), cellY(start), 0.2.seconds, Easing.LINEAR)
+                    moveTo(firstSprite, cellX(end), cellY(end), 0.2.seconds, Easing.LINEAR)
+                    moveTo(secondSprite, cellX(start), cellY(start), 0.2.seconds, Easing.LINEAR)
                 }
                 block {
                     sprites[start.row][start.column] = secondSprite
@@ -434,10 +437,10 @@ suspend fun main() = Korge(
 
                     parallel {
                         removedSprites.forEach { sprite ->
-                            tween(sprite::alpha[0.0], time = 200.milliseconds, easing = Easing.EASE_IN)
+                            alpha(sprite, 0.0, time = 200.milliseconds, easing = Easing.EASE_IN)
                         }
-                        pointsPopup.moveTo(pointsPopup.x, pointsPopup.y - 60.0, 1.seconds, Easing.LINEAR)
-                        tween(pointsPopup::alpha[0.0], time = 1.seconds, easing = Easing.LINEAR)
+                        moveTo(pointsPopup, pointsPopup.x, pointsPopup.y - 60.0, 1.seconds, Easing.LINEAR)
+                        alpha(pointsPopup, 0.0, time = 1.seconds, easing = Easing.LINEAR)
                     }
                     block {
                         removedSprites.forEach { it.removeFromParent() }
@@ -453,7 +456,8 @@ suspend fun main() = Korge(
                     }
                     parallel {
                         movingSprites.forEach { (sprite, target, distance) ->
-                            sprite.moveTo(
+                            moveTo(
+                                sprite,
                                 cellX(target),
                                 cellY(target),
                                 (distance * 0.5).seconds,
@@ -477,8 +481,9 @@ suspend fun main() = Korge(
                     }
                     parallel {
                         insertedSprites.forEach { (sprite, target, distance) ->
-                            tween(sprite::alpha[1.0], time = 150.milliseconds, easing = Easing.LINEAR)
-                            sprite.moveTo(
+                            alpha(sprite, 1.0, time = 150.milliseconds, easing = Easing.LINEAR)
+                            moveTo(
+                                sprite,
                                 cellX(target),
                                 cellY(target),
                                 (distance * 0.5).seconds,
@@ -491,7 +496,7 @@ suspend fun main() = Korge(
                         val comboPopup = text("x${wave.multiplier}", 68.0, HUD_COLOR, font)
                             .position(625.0, 92.0)
                         parallel {
-                            tween(comboPopup::alpha[0.0], time = 1.5.seconds, easing = Easing.LINEAR)
+                            alpha(comboPopup, 0.0, time = 1.5.seconds, easing = Easing.LINEAR)
                         }
                         block { comboPopup.removeFromParent() }
                     }
@@ -502,7 +507,12 @@ suspend fun main() = Korge(
                 }
             }
         }
-    })
+    }
+    stage.addComponent(dragInput)
+    stage.touch {
+        start { dragInput.onTouchStart(it) }
+        end { dragInput.onTouchEnd(it) }
+    }
 }
 
 private fun com.soywiz.korge.view.Container.addCandy(

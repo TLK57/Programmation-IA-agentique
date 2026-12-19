@@ -60,8 +60,8 @@ class GameMechanics(val field: GameField) {
         fun formsMatchAt(position: Position): Boolean {
             val tile = tileAfterSwap(position)
             if (!tile.isTile()) return false
-            return alignedCount(position, tile, tileAfterSwap, 1, 0) >= MIN_MATCH_SIZE ||
-                alignedCount(position, tile, tileAfterSwap, 0, 1) >= MIN_MATCH_SIZE
+            return alignedCount(position, tile, { tileAfterSwap(it) }, 1, 0) >= MIN_MATCH_SIZE ||
+                alignedCount(position, tile, { tileAfterSwap(it) }, 0, 1) >= MIN_MATCH_SIZE
         }
 
         return formsMatchAt(a) || formsMatchAt(b)

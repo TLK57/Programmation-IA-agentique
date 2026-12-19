@@ -16,7 +16,7 @@ class GameFieldTest {
         field[0, 1] = Tile.A
         field[PositionGrid.Position(2, 1)] = Tile.C
 
-        assertEquals(Tile.B, field[2, 1])
+        assertEquals(Tile.C, field[2, 1])
         assertEquals(Tile.A, field[PositionGrid.Position(0, 1)])
         assertEquals("[H, H, H]\n[A, H, C]", field.toString())
     }

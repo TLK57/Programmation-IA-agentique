@@ -36,7 +36,7 @@ class LevelTest {
 
         assertEquals(5, level.field.columnsSize)
         assertEquals(9, level.field.rowSize)
-        assertEquals(Level.DEFAULT_LEVEL_DATA.replace(',', ", "), level.field.toString())
+        assertEquals(Level.DEFAULT_LEVEL_DATA.replace(",", ", "), level.field.toString())
         assertEquals(42, level.maxMoves)
         assertEquals(
             listOf(

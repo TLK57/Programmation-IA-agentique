@@ -1,11 +1,11 @@
 package j4k.candycrush
 
 import com.soywiz.korev.MouseEvent
-import com.soywiz.korev.TouchEvent
 import com.soywiz.korge.component.MouseComponent
-import com.soywiz.korge.component.TouchComponent
+import com.soywiz.korge.input.TouchEvents
 import com.soywiz.korge.view.Stage
 import com.soywiz.korge.view.Views
+import com.soywiz.korma.geom.IPoint
 import com.soywiz.korma.geom.Point
 import com.soywiz.korma.geom.distanceTo
 
@@ -15,8 +15,9 @@ internal class DragInput(
     private val minimumDistance: Double,
     private val isEnabled: () -> Boolean,
     private val onDrag: (Point, Point) -> Unit
-) : MouseComponent, TouchComponent {
+) : MouseComponent {
     private var mouseStart: Point? = null
+    private val enabledTouches = mutableSetOf<Int>()
 
     override fun onMouseEvent(views: Views, event: MouseEvent) {
         when (event.type) {
@@ -44,20 +45,19 @@ internal class DragInput(
         }
     }
 
-    override fun onTouchEvent(views: Views, event: TouchEvent) {
-        when (event.type) {
-            TouchEvent.Type.END -> {
-                if (!isEnabled()) return
-                val touch = event.touches.firstOrNull() ?: return
-                onDrag(touch.start.toLocalPoint(), touch.current.toLocalPoint())
-            }
-            else -> Unit
+    fun onTouchStart(touch: TouchEvents.Info) {
+        if (isEnabled()) enabledTouches.add(touch.id)
+    }
+
+    fun onTouchEnd(touch: TouchEvents.Info) {
+        if (enabledTouches.remove(touch.id) && isEnabled()) {
+            onDrag(touch.startGlobal.toLocalPoint(), touch.global.toLocalPoint())
         }
     }
 
     private fun MouseEvent.toLocalPoint(): Point =
-        view.globalToLocalXY(x, y, Point())
+        view.globalToLocalXY(x.toDouble(), y.toDouble(), Point())
 
-    private fun com.soywiz.korma.geom.IPoint.toLocalPoint(): Point =
+    private fun IPoint.toLocalPoint(): Point =
         view.globalToLocalXY(x.toDouble(), y.toDouble(), Point())
 }
