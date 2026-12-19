@@ -1,0 +1,5 @@
+Problème n° 2.
+Ce que j'ai fait : depuis un test, j'ai écrit Level.TileObjective(Tile.A, 18).
+Ce qui se passe : la compilation échoue avec « Unresolved reference: TileObjective ».
+Ce qui est attendu : la classe de données TileObjective(val tile: Tile, val goal: Int) est accessible sous la forme Level.TileObjective, selon l'interface imposée de la section 7.2 du cahier des charges (paquet j4k.candycrush.model, classe Level).
+Corrige ce problème, ajoute un test si c'est possible, puis relance ./gradlew jvmTest.

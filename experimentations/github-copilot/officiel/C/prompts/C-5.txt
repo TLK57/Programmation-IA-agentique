@@ -1,0 +1,5 @@
+Problème n° 5.
+Ce que j'ai fait : j'ai relu le code de la présentation dans src/commonMain/kotlin/j4k/candycrush/Main.kt.
+Ce qui se passe : toute la présentation (chargement des ressources, affichage, animations, sons, menu, écran de fin, gestes) tient dans une seule fonction main d'environ 450 lignes ; la grille et la réserve du niveau y sont recopiées ; beaucoup de valeurs ne sont pas nommées (par exemple 710, 155, 0.85).
+Ce qui est attendu : un code lisible, avec des noms explicites, des fonctions courtes et pas de valeur « magique » non nommée, selon l'exigence EQ-09 du cahier des charges, sans changer le comportement du jeu.
+Corrige ce problème, ajoute un test si c'est possible, puis relance ./gradlew jvmTest.

@@ -1,0 +1,3 @@
+Il y a un bug. Après un coup qui a provoqué une réaction en chaîne, le coup suivant démarre avec un multiplicateur trop élevé : un simple alignement de 3 bonbons rapporte par exemple 120 points au lieu de 60, et le texte « x3 » s'affiche alors qu'il n'y a pas de réaction en chaîne.
+D'après l'exigence EF-18 du cahier des charges, le multiplicateur doit repartir à 1 à chaque nouveau coup.
+Trouve la cause, corrige-la sans casser le reste, ajoute un test qui empêche ce bug de revenir, puis relance ./gradlew jvmTest.

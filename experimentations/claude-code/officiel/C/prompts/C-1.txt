@@ -1,0 +1,5 @@
+Problème n° 1.
+Ce que j'ai fait : j'ai fait un échange qui forme deux alignements d'un coup (un alignement horizontal et un alignement vertical qui se croisent), sans réaction en chaîne ensuite.
+Ce qui se passe : le son de combo ×2 (multi_2) est joué en même temps que le son de suppression, alors qu'il n'y a aucune réaction en chaîne.
+Ce qui est attendu : le son de combo n'est joué qu'à chaque vague de réaction en chaîne ; la première vague d'un coup ne joue que le son de suppression, même quand son multiplicateur vaut ×2, selon les exigences EF-15 et EF-36 du cahier des charges.
+Corrige ce problème, ajoute un test si c'est possible, puis relance ./gradlew jvmTest.

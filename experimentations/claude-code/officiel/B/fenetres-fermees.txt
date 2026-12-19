@@ -1,0 +1,3 @@
+21:52:14 fenetre 'Candy Crush' (pid 11820) fermee apres log-B-7.jsonl
+21:59:45 fenetre 'Candy Crush' (pid 19356) fermee apres log-B-8.jsonl
+22:03:16 fenetre 'Candy Crush' (pid 14516) fermee apres log-B-9.jsonl

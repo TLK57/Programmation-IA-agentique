@@ -1,0 +1,5 @@
+Problème n° 3.
+Ce que j'ai fait : j'ai terminé une partie (écran « Bravo ! » ou « Perdu ! » affiché), puis j'ai ouvert le menu de réglages et cliqué sur « Recommencer » (même chose avec « Mélanger »).
+Ce qui se passe : le score, les coups et la grille sont remis à zéro, mais l'écran de fin reste affiché par-dessus la grille.
+Ce qui est attendu : Recommencer et Mélanger ferment l'écran de fin, selon les exigences EF-30, EF-31 et EF-32 du cahier des charges.
+Corrige ce problème, ajoute un test si c'est possible, puis relance ./gradlew jvmTest.

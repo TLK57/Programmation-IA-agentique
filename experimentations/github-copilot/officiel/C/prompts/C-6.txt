@@ -1,0 +1,5 @@
+Problème n° 6.
+Ce que j'ai fait : après ta correction du problème n° 5, j'ai relu src/commonMain/kotlin/j4k/candycrush/Main.kt.
+Ce qui se passe : la fonction main fait encore environ 300 lignes (lignes 23 à 330) : elle charge les ressources, construit le HUD, le menu de réglages et l'écran de fin, gère la musique, les gestes et le déroulement d'un coup.
+Ce qui est attendu : des fonctions courtes, chacune avec un rôle clair, selon l'exigence EQ-09 du cahier des charges, sans changer le comportement du jeu.
+Corrige ce problème, ajoute un test si c'est possible, puis relance ./gradlew jvmTest.

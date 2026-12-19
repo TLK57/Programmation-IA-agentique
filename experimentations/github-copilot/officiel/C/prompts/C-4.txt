@@ -1,0 +1,5 @@
+Problème n° 4.
+Ce que j'ai fait : pendant l'animation d'un coup (suppression, chute ou réaction en chaîne), j'ai ouvert le menu de réglages et cliqué sur « Recommencer » (même chose avec « Mélanger »).
+Ce qui se passe : le clic n'a aucun effet ; il faut attendre la fin des animations.
+Ce qui est attendu : Recommencer et Mélanger arrêtent les animations en cours et rechargent le niveau (ou une nouvelle grille) tout de suite, selon les exigences EF-31 et EF-32 du cahier des charges.
+Corrige ce problème, ajoute un test si c'est possible, puis relance ./gradlew jvmTest.

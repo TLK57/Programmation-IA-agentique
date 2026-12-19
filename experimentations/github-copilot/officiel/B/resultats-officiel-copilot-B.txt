@@ -1,0 +1,5 @@
+﻿Branche : officiel/copilot-B, commit 8246e0f, dossier ''
+gradlew clean jvmTest : code retour 0, duree 15 s
+
+Tests de l'auteur : 36 lances, 0 echecs, 0 erreurs (attendu : 36)
+Tests de l'outil  : 36 lances, 0 echecs, 0 erreurs

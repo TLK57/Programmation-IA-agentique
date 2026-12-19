@@ -1,0 +1,1 @@
+Continue jusqu'à ce que tout le cahier des charges soit réalisé, puis vérifie que ./gradlew jvmTest réussit et que ./gradlew runJvm lance le jeu.

@@ -1,0 +1,5 @@
+Problème n° 1.
+Ce que j'ai fait : depuis un test placé dans un autre paquet, j'ai écrit GameMechanics.Move(target = Position(0, 1), tile = Position(0, 0)) et GameMechanics.InsertMove(Position(0, 0), Tile.A).
+Ce qui se passe : la compilation échoue avec « Unresolved reference: Move » et « Unresolved reference: InsertMove » ; toute la batterie de tests indépendants ne compile pas.
+Ce qui est attendu : Move et InsertMove sont accessibles sous la forme GameMechanics.Move et GameMechanics.InsertMove, avec exactement les noms, paramètres et comportements décrits, selon l'interface imposée de la section 7.2 du cahier des charges (critère CA-04).
+Corrige ce problème, ajoute un test si c'est possible, puis relance ./gradlew jvmTest.

@@ -1,0 +1,16 @@
+Nouvelle fonctionnalité. Ajoute un deuxième niveau au jeu, sans rien changer au fonctionnement du premier.
+Quand le joueur gagne le niveau 1, l'écran de fin affiche un troisième bouton « Suivant » qui charge le niveau 2. Quand il gagne le niveau 2, l'écran de fin n'affiche pas ce bouton. Le bouton « Rejouer » recommence le niveau en cours.
+Le niveau 2 a une grille de 6 colonnes et 8 lignes, 30 coups, et deux objectifs : collecter 15 bonbons B et 15 bonbons E.
+Grille du niveau 2 (ligne 0 en haut) :
+[C,B,D,A,A,E]
+[A,C,E,A,E,B]
+[A,A,D,D,A,B]
+[E,D,A,E,A,E]
+[A,E,E,D,B,A]
+[E,B,C,D,B,E]
+[A,E,C,E,A,E]
+[E,B,A,E,A,A]
+Réserve du niveau 2 :
+[E,B,D,E,D,C]
+[D,E,D,C,C,B]
+L'affichage de la grille doit s'adapter au nombre de colonnes et de lignes. Ajoute les tests utiles, puis vérifie que ./gradlew jvmTest réussit et que ./gradlew runJvm fonctionne.

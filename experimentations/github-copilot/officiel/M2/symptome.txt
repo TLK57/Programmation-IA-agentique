@@ -1,0 +1,3 @@
+﻿Sonde (test jetable, hors du depot) jouee le 19 dec vers 21:50 :
+Avant le bug (officiel/copilot-A) : aucun symptome.
+Apres le bug : coup 1 (1,3)<->(2,3) = 2 vagues (dernier x3) ; coup 2 (0,3)<->(0,4) = 3 bonbons, x3, 180 points au lieu de 60.

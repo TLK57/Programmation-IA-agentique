@@ -1,0 +1,6 @@
+﻿Branche : officiel/copilot-M2, commit d8422a4, dossier ''
+gradlew clean jvmTest : code retour 1, duree 13 s
+
+Tests de l'auteur : 0 lances, 0 echecs, 0 erreurs (attendu : 36)
+Tests de l'outil  : 0 lances, 0 echecs, 0 erreurs
+La compilation a echoue : voir C:\Users\abdul\Desktop\MIAGE\M2 MIAGE ACSI\Projet programmation IA agentique\preparation-16-dec\log-officiel-copilot-M2.txt

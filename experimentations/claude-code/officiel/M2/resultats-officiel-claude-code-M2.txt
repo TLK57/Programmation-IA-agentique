@@ -1,0 +1,5 @@
+﻿Branche : officiel/claude-code-M2, commit a6e87cc, dossier ''
+gradlew clean jvmTest : code retour 0, duree 20 s
+
+Tests de l'auteur : 36 lances, 0 echecs, 0 erreurs (attendu : 36)
+Tests de l'outil  : 92 lances, 0 echecs, 0 erreurs

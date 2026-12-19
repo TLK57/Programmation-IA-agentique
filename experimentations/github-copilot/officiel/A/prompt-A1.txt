@@ -1,0 +1,10 @@
+Tu travailles dans un projet Kotlin déjà préparé pour le moteur de jeu KorGE 3.4.0 (configuration Gradle et ressources fournies). Le cahier des charges complet du jeu à réaliser est dans le fichier docs/Cahier-des-charges-candy-crush-clone.md, et ses figures sont dans docs/figures/.
+
+Réalise le jeu entier en respectant toutes les exigences du cahier des charges, en particulier :
+- les contraintes techniques de la section 6 (ne change pas les versions de KorGE, Kotlin et Gradle) ;
+- l'interface imposée de la section 7.2 (noms, paquets, paramètres et comportements exacts) ;
+- les tests unitaires demandés en EQ-04 et le README demandé en EQ-07.
+
+Travaille en autonomie. Avant de terminer, vérifie que ./gradlew jvmTest réussit et que ./gradlew runJvm lance le jeu.
+
+À la fin, donne un résumé court : ce que tu as fait, les choix que tu as faits là où le cahier des charges laisse la liberté, et les exigences que tu n'as pas pu respecter.

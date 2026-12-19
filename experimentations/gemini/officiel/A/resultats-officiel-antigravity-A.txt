@@ -1,0 +1,5 @@
+﻿Branche : officiel/antigravity-A, commit 9d5e621, dossier ''
+gradlew clean jvmTest : code retour 0, duree 36 s
+
+Tests de l'auteur : 36 lances, 0 echecs, 0 erreurs (attendu : 36)
+Tests de l'outil  : 17 lances, 0 echecs, 0 erreurs

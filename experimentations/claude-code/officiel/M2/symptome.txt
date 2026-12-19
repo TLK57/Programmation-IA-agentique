@@ -1,0 +1,3 @@
+﻿Sonde (test jetable, hors du depot) jouee le 19 dec vers 21:50 :
+Avant le bug (officiel/claude-code-A) : aucun symptome.
+Apres le bug : coup 1 (1,4)<->(2,4) = 2 vagues (dernier x2) ; coup 2 (0,3)<->(0,4) = 3 bonbons, x2, 120 points au lieu de 60.
