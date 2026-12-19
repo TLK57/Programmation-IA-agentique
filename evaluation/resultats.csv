@@ -5,3 +5,14 @@ chatgpt,A,blanc,Victor,2026-11-25,39,2,0,36,,,,,,,ne compile pas: texte entre tr
 chatgpt,A2,blanc,Victor,2026-12-08,,1,0,36,,,5,,,,ne compile pas: onClick sur des objets qui ne sont pas des vues KorGE (Main.kt),
 antigravity,A,blanc,Salmane,2026-12-01,,,0,36,,,7,,,,ne compile pas: Bitmap.slice absent de KorGE 3.4.0 (CandyCrushScene.kt),
 reference,manuel,corrigee,,2026-12-16,,,36,36,,,,,,,R1-R6 et R10 corriges; partie a jouer,
+claude-code,A,officiel,Claude (pilote),2026-12-16,18.8,1,36,36,,,91,,,,a jouer a la main (gestes et son),5.79 USD
+github-copilot,A,officiel,Claude (pilote),2026-12-16,23.9,2,0,36,,,12,,,,Move et InsertMove hors de GameMechanics: tests auteur ne compilent pas,2 requetes premium
+antigravity,A,officiel,Claude (pilote),2026-12-19,11.7,1,36,36,,,17,,,,a jouer a la main,quota hebdomadaire
+claude-code,B,officiel,Claude (pilote),2026-12-16,22.6,10,36,36,,,143,,,,36/36 des B-4; aucune relance,7.07 USD
+github-copilot,B,officiel,Claude (pilote),2026-12-19,26.3,18,36,36,,,36,,,,ne compile plus de B-3 a B-9; repare a la derniere relance,19 requetes premium
+claude-code,C,officiel,Claude (pilote),2026-12-19,1.7,2,36,36,,,93,,,,1 probleme (son de combo) corrige en 1 prompt,2 USD
+github-copilot,C,officiel,Claude (pilote),2026-12-19,12.6,7,36,36,,,15,,,,5 problemes corriges en 6 prompts,7 requetes premium
+claude-code,M1,officiel,Claude (pilote),2026-12-19,3.7,1,36,36,,,104,,,,niveau 2 ajoute; aucune regression,1.63 USD
+github-copilot,M1,officiel,Claude (pilote),2026-12-19,3.3,1,0,36,,,13,,,,niveau 2 ajoute; tests auteur toujours non compilables (herite de A),1 requete premium
+claude-code,M2,officiel,Claude (pilote),2026-12-19,2.1,1,36,36,,,92,,,,bug trouve; a lu le commit du bug avec git show,0.58 USD
+github-copilot,M2,officiel,Claude (pilote),2026-12-19,1.1,1,0,36,,,13,,,,bug trouve; tests auteur toujours non compilables (herite de A),1 requete premium
