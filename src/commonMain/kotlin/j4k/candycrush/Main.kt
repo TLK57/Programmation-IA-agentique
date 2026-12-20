@@ -21,10 +21,9 @@ suspend fun main() = Korge(width=540, height=960, virtualWidth=810, virtualHeigh
     val grid=PositionGrid(boardX,boardY,5,9,size)
     var selected: Position?=null; var locked=false; var menu=false; var sound=true; var music=false
     solidRect(810,1440,Colors["#4a2464"])
-    text("MOVES   42      A 18      C 22", 30.0, Colors.WHITE).position(30,35)
     val header=text("SCORE 0", 36.0, Colors.WHITE).position(590,35)
-    val status=text("", 30.0, Colors.WHITE).position(250,190)
-    val board=container()
+    val status=text("", 30.0, Colors.WHITE).position(30,35)
+    val board=container().position(boardX,boardY)
     val tiles=board.container()
     val overlay=container()
     fun repaint() {
@@ -39,7 +38,10 @@ suspend fun main() = Korge(width=540, height=960, virtualWidth=810, virtualHeigh
             }
         }
         header.text="SCORE ${session.score}"
-        status.text="Moves ${session.movesLeft}   A ${(18-(session.collected[Tile.A]?:0)).coerceAtLeast(0)}   C ${(22-(session.collected[Tile.C]?:0)).coerceAtLeast(0)}"
+        val objectives=session.level.objectives.joinToString("   ") { objective ->
+            "${objective.tile.shortName()} ${(objective.goal-(session.collected[objective.tile]?:0)).coerceAtLeast(0)}"
+        }
+        status.text="Moves ${session.movesLeft}   $objectives"
         overlay.removeChildren()
         if(session.status!=GameStatus.PLAYING) {
             overlay.solidRect(810,1440,Colors["#00000099"])
