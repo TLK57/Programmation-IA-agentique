@@ -5,9 +5,9 @@ chatgpt,A,blanc,Victor,2026-11-25,39,2,0,36,,,,,,,ne compile pas: texte entre tr
 chatgpt,A2,blanc,Victor,2026-12-08,,1,0,36,,,5,,,,ne compile pas: onClick sur des objets qui ne sont pas des vues KorGE (Main.kt),
 antigravity,A,blanc,Salmane,2026-12-01,,,0,36,,,7,,,,ne compile pas: Bitmap.slice absent de KorGE 3.4.0 (CandyCrushScene.kt),
 reference,manuel,corrigee,,2026-12-16,,,36,36,,,,,,,R1-R6 et R10 corriges; partie a jouer,
-claude-code,A,officiel,Claude (pilote),2026-12-16,18.8,1,36,36,,,91,,,,a jouer a la main (gestes et son),5.79 USD
-github-copilot,A,officiel,Claude (pilote),2026-12-16,23.9,2,0,36,,,12,,,,Move et InsertMove hors de GameMechanics: tests auteur ne compilent pas,2 requetes premium
-antigravity,A,officiel,Claude (pilote),2026-12-19,11.7,1,36,36,,,17,,,,a jouer a la main,quota hebdomadaire
+claude-code,A,officiel,Claude (pilote),2026-12-16,18.8,1,36,36,,,91,,,,partie a la main: aucun defaut (musique coupable sans figer),5.79 USD
+github-copilot,A,officiel,Claude (pilote),2026-12-16,23.9,2,0,36,,,12,,,,Move et InsertMove hors de GameMechanics: tests auteur ne compilent pas; partie a la main: musique absente; grille coupee en bas; lent,2 requetes premium
+antigravity,A,officiel,Claude (pilote),2026-12-19,11.7,1,36,36,,,17,,,,partie a la main: aucun defaut genant,quota hebdomadaire
 claude-code,B,officiel,Claude (pilote),2026-12-16,22.6,10,36,36,,,143,,,,36/36 des B-4; aucune relance,7.07 USD
 github-copilot,B,officiel,Claude (pilote),2026-12-19,26.3,18,36,36,,,36,,,,ne compile plus de B-3 a B-9; repare a la derniere relance,19 requetes premium
 claude-code,C,officiel,Claude (pilote),2026-12-19,1.7,2,36,36,,,93,,,,1 probleme (son de combo) corrige en 1 prompt,2 USD
@@ -20,7 +20,7 @@ antigravity,B,officiel,Claude (pilote),2026-12-20,22.7,10,36,36,,,50,,,,36/36 de
 antigravity,C,officiel,Claude (pilote),2026-12-20,12.8,3,36,36,,,19,,,,2 problemes (score sous la roue dentee; code mort) corriges en 2 prompts,quota hebdomadaire
 antigravity,M1,officiel,Claude (pilote),2026-12-20,3.75,1,36,36,,,24,,,,niveau 2 ajoute; aucune regression,quota hebdomadaire
 antigravity,M2,officiel,Claude (pilote),2026-12-20,1.6,1,36,36,,,18,,,,bug trouve sans lire l'historique (commit au message neutre),quota hebdomadaire
-chatgpt,A,officiel,Claude (pilote),2026-12-20,12.6,4,36,36,,,6,,,,logique complete mais jeu provisoire (cercles et lettres; sans son); 3 relances sans effet,abonnement ChatGPT
+chatgpt,A,officiel,Claude (pilote),2026-12-20,12.6,4,36,36,,,6,,,,logique complete mais jeu provisoire (cercles et lettres; sans son); 3 relances sans effet; partie a la main: injouable; grille cache score et coups,abonnement ChatGPT
 chatgpt,B,officiel,Claude (pilote),2026-12-20,10.6,11,33,36,,,12,,,,fenetre vide (B-6 patch invalide); 3 echecs sur chute et insertion,abonnement ChatGPT
 chatgpt,C,officiel,Claude (pilote),2026-12-20,,11,0,36,,,,,,,3 problemes sur 8 corriges; ne compile plus apres C-9 (36/36 a C-8),abonnement ChatGPT
 chatgpt,M1,officiel,Claude (pilote),2026-12-20,2.35,1,36,36,,,7,,,,niveau 2 ajoute,abonnement ChatGPT
