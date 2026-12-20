@@ -1,11 +1,15 @@
 package j4k.candycrush
 
+import j4k.candycrush.GameMechanics.InsertMove
+import j4k.candycrush.GameMechanics.Move
 import j4k.candycrush.math.PositionGrid.Position
 import j4k.candycrush.model.GameField
+import j4k.candycrush.model.Level
 import j4k.candycrush.model.Tile
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class GameMechanicsTest {
@@ -161,5 +165,136 @@ class GameMechanicsTest {
         assertFalse(mechanics.isSwapAllowed(Position(0, 0), Position(2, 0)))
         assertFalse(mechanics.isSwapAllowed(Position(0, 0), Position(-1, 0)))
         assertEquals(snapshot, field.toString())
+    }
+
+    @Test
+    fun getNextDropMoveEtMoveDeplacentDuBasVersLeHaut() {
+        val field = GameField.fromString(
+            """
+            [A]
+            [H]
+            [B]
+            [H]
+            """.trimIndent()
+        )
+        val mechanics = GameMechanics(field)
+
+        val firstMove = mechanics.getNextDropMove(column = 0)
+        assertEquals(Move(target = Position(0, 3), tile = Position(0, 2)), firstMove)
+        mechanics.move(firstMove!!)
+
+        assertEquals("[A]\n[H]\n[H]\n[B]", field.toString())
+
+        val secondMove = mechanics.getNextDropMove(column = 0)
+        assertEquals(Move(target = Position(0, 2), tile = Position(0, 0)), secondMove)
+        mechanics.move(secondMove!!)
+
+        assertEquals("[H]\n[H]\n[A]\n[B]", field.toString())
+        assertNull(mechanics.getNextDropMove(column = 0))
+    }
+
+    @Test
+    fun dropToGroundEtDropAllToGroundConserventOrdreVerticalEtGaucheADroite() {
+        val field = GameField.fromString(
+            """
+            [A, D]
+            [H, H]
+            [B, E]
+            [H, H]
+            """.trimIndent()
+        )
+        val mechanics = GameMechanics(field)
+
+        val moves = mechanics.dropAllToGround()
+
+        assertEquals(
+            listOf(
+                Move(target = Position(0, 3), tile = Position(0, 2)),
+                Move(target = Position(0, 2), tile = Position(0, 0)),
+                Move(target = Position(1, 3), tile = Position(1, 2)),
+                Move(target = Position(1, 2), tile = Position(1, 0))
+            ),
+            moves
+        )
+        assertEquals(
+            """
+            [H, H]
+            [H, H]
+            [A, D]
+            [B, E]
+            """.trimIndent(),
+            field.toString()
+        )
+    }
+
+    @Test
+    fun listEmptyCellsEtInsertMoveOrdreNaturel() {
+        val field = GameField.fromString(
+            """
+            [H, A]
+            [B, H]
+            [H, C]
+            """.trimIndent()
+        )
+        val mechanics = GameMechanics(field)
+
+        val empty = mechanics.listEmptyCells().toSet()
+        assertEquals(setOf(Position(0, 0), Position(1, 1), Position(0, 2)), empty)
+
+        val unsorted = listOf(
+            InsertMove(Position(0, 0), Tile.A),
+            InsertMove(Position(0, 2), Tile.B),
+            InsertMove(Position(1, 1), Tile.C)
+        )
+        assertEquals(
+            listOf(
+                InsertMove(Position(0, 2), Tile.B),
+                InsertMove(Position(1, 1), Tile.C),
+                InsertMove(Position(0, 0), Tile.A)
+            ),
+            unsorted.sorted()
+        )
+    }
+
+    @Test
+    fun getNewTileMovesRemplitDeBasEnHautSansModifierLaGrillePuisInsert() {
+        val level = Level(
+            levelData = """
+                [H, H]
+                [H, C]
+                [A, B]
+            """.trimIndent(),
+            reserveData = """
+                [E, D]
+                [D, E]
+            """.trimIndent()
+        )
+        val mechanics = GameMechanics(level.field)
+        val beforeFill = level.field.toString()
+
+        val insertMoves = mechanics.getNewTileMoves { col -> level.getNextTile(col) }
+
+        // La grille ne doit pas avoir été modifiée par getNewTileMoves
+        assertEquals(beforeFill, level.field.toString())
+
+        // Ligne 1 d'abord (col 0 -> D), puis ligne 0 (col 0 -> E, col 1 -> E)
+        assertEquals(
+            listOf(
+                InsertMove(target = Position(0, 1), tile = Tile.D),
+                InsertMove(target = Position(0, 0), tile = Tile.E),
+                InsertMove(target = Position(1, 0), tile = Tile.E)
+            ),
+            insertMoves
+        )
+
+        mechanics.insert(insertMoves)
+        assertEquals(
+            """
+            [E, E]
+            [D, C]
+            [A, B]
+            """.trimIndent(),
+            level.field.toString()
+        )
     }
 }
