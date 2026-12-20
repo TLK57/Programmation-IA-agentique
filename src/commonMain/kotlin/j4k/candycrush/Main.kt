@@ -1,6 +1,7 @@
 package j4k.candycrush
 
 import com.soywiz.korge.Korge
+import j4k.candycrush.audio.AudioManager
 import j4k.candycrush.model.Level
 import j4k.candycrush.view.GameResources
 import j4k.candycrush.view.GameView
@@ -18,5 +19,6 @@ suspend fun main() = Korge(
     val level = Level.defaultLevel()
     val session = GameSession(level)
     val resources = GameResources.load()
-    GameView(this, session, resources)
+    val audio = AudioManager.load()
+    GameView(this, session, resources, audio)
 }

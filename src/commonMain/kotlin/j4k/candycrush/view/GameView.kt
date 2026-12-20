@@ -1,6 +1,12 @@
 package j4k.candycrush.view
 
+import com.soywiz.klock.seconds
+import com.soywiz.korge.input.mouse
+import com.soywiz.korge.tween.get
+import com.soywiz.korge.tween.tween
 import com.soywiz.korge.view.Container
+import com.soywiz.korge.view.Image
+import com.soywiz.korge.view.Stage
 import com.soywiz.korge.view.Text
 import com.soywiz.korge.view.alpha
 import com.soywiz.korge.view.container
@@ -11,27 +17,57 @@ import com.soywiz.korge.view.text
 import com.soywiz.korge.view.xy
 import com.soywiz.korim.color.Colors
 import com.soywiz.korim.text.TextAlignment
+import com.soywiz.korio.async.launchImmediately
+import com.soywiz.korma.geom.Point
+import com.soywiz.korma.interpolation.Easing
+import j4k.candycrush.GameMechanics
 import j4k.candycrush.GameSession
+import j4k.candycrush.GameStatus
+import j4k.candycrush.audio.AudioManager
 import j4k.candycrush.math.PositionGrid
+import j4k.candycrush.math.PositionGrid.Position
 import j4k.candycrush.model.Tile
+import j4k.candycrush.model.TileCell
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+import kotlin.math.abs
+import kotlin.math.hypot
 import kotlin.math.min
 
 /**
- * Construit et met à jour l'affichage principal du jeu (fond, bandeau supérieur et grille).
+ * Construit et anime l'affichage principal du jeu (fond, bandeau supérieur, grille et interactions).
  */
 class GameView(
-    root: Container,
+    private val root: Stage,
     private val session: GameSession,
-    private val resources: GameResources
+    private val resources: GameResources,
+    private val audio: AudioManager
 ) {
     private val positionGrid: PositionGrid = createPositionGrid()
     private val candySize: Double = positionGrid.tileSize * CANDY_FILL_RATIO
     private val candyOffset: Double = (positionGrid.tileSize - candySize) / 2.0
 
     private val boardContainer: Container
+    private val effectsContainer: Container
     private val movesText: Text
     private val objectiveTexts: MutableMap<Tile, Text> = mutableMapOf()
     private val scoreText: Text
+
+    private val candyViews: Array<Array<Image?>> = Array(positionGrid.columns) {
+        arrayOfNulls<Image>(positionGrid.rows)
+    }
+
+    private var isAnimating: Boolean = false
+    private var activeGesture: ActiveGesture? = null
+    private var multiplierTextView: Text? = null
+    private var multiplierFadeJob: Job? = null
+
+    private data class ActiveGesture(
+        val startPos: Position,
+        val pressX: Double,
+        val pressY: Double
+    )
 
     init {
         root.image(resources.background).apply {
@@ -103,8 +139,11 @@ class GameView(
         }
 
         boardContainer = root.container()
+        effectsContainer = root.container()
+
         renderGrid()
         refreshHud()
+        installBoardInputHandlers()
     }
 
     /**
@@ -112,15 +151,17 @@ class GameView(
      */
     fun renderGrid() {
         boardContainer.removeChildren()
+        for (col in 0 until positionGrid.columns) {
+            for (row in 0 until positionGrid.rows) {
+                candyViews[col][row] = null
+            }
+        }
         val field = session.level.field
         for (row in 0 until field.rowSize) {
             for (column in 0 until field.columnsSize) {
                 val tile = field[column, row]
-                val sprite = resources.candySprites[tile] ?: continue
-                val cellOrigin = positionGrid.getPosition(column, row)
-                boardContainer.image(sprite).apply {
-                    size(candySize, candySize)
-                    xy(cellOrigin.x + candyOffset, cellOrigin.y + candyOffset)
+                if (tile.isTile()) {
+                    candyViews[column][row] = createCandyImage(tile, column, row)
                 }
             }
         }
@@ -136,6 +177,302 @@ class GameView(
         }
         scoreText.text = session.score.toString()
     }
+
+    private fun installBoardInputHandlers() {
+        root.mouse {
+            onDown { info ->
+                if (isAnimating || session.status != GameStatus.PLAYING) return@onDown
+                val pos = info.currentPosLocal
+                val cell = positionGrid.getField(pos.x.toInt(), pos.y.toInt())
+                if (!positionGrid.isOnGrid(cell) || session.level.field[cell].isNotTile()) {
+                    activeGesture = null
+                    return@onDown
+                }
+                activeGesture = ActiveGesture(cell, pos.x, pos.y)
+            }
+
+            onMoveAnywhere { info ->
+                val gesture = activeGesture ?: return@onMoveAnywhere
+                if (isAnimating || session.status != GameStatus.PLAYING) {
+                    activeGesture = null
+                    return@onMoveAnywhere
+                }
+                val pos = info.currentPosLocal
+                val distance = hypot(pos.x - gesture.pressX, pos.y - gesture.pressY)
+                if (distance >= positionGrid.tileSize) {
+                    activeGesture = null
+                    val target = positionGrid.getField(pos.x.toInt(), pos.y.toInt())
+                    handleSwapGesture(gesture.startPos, target)
+                }
+            }
+
+            onUpAnywhere { info ->
+                val gesture = activeGesture ?: return@onUpAnywhere
+                activeGesture = null
+                if (isAnimating || session.status != GameStatus.PLAYING) return@onUpAnywhere
+                val pos = info.currentPosLocal
+                val target = positionGrid.getField(pos.x.toInt(), pos.y.toInt())
+                handleSwapGesture(gesture.startPos, target)
+            }
+        }
+    }
+
+    private fun handleSwapGesture(start: Position, end: Position) {
+        if (!positionGrid.isOnGrid(start) || !positionGrid.isOnGrid(end)) return
+        if (!areNeighbors(start, end)) return
+        if (session.level.field[start].isNotTile() || session.level.field[end].isNotTile()) return
+
+        root.launchImmediately {
+            executeSwapSequence(start, end)
+        }
+    }
+
+    private suspend fun executeSwapSequence(a: Position, b: Position) {
+        if (isAnimating) return
+        isAnimating = true
+        activeGesture = null
+        try {
+            val firstWave = session.startMove(a, b)
+            if (firstWave == null) {
+                animateInvalidSwap(a, b)
+                return
+            }
+
+            refreshHud()
+            animateSwap(a, b)
+
+            var currentWave: GameSession.PendingWave? = firstWave
+            var isChainWave = false
+            while (currentWave != null) {
+                if (isChainWave) {
+                    audio.playCombo(currentWave.multiplier)
+                }
+
+                val waveScore = session.applyRemoval(currentWave.cells, currentWave.multiplier)
+                refreshHud()
+                audio.playClear()
+                spawnFloatingPoints(waveScore.removedCells, waveScore.points)
+                if (waveScore.multiplier > 1) {
+                    showMultiplierBanner(waveScore.multiplier)
+                }
+
+                animateRemoval(waveScore.removedCells)
+
+                val (dropMoves, insertMoves) = session.applyDropAndFill()
+                animateDropsAndInserts(dropMoves, insertMoves)
+                if (dropMoves.isNotEmpty() || insertMoves.isNotEmpty()) {
+                    audio.playDropGround()
+                }
+
+                currentWave = session.findChainWaveMatches(currentWave.multiplier)
+                isChainWave = true
+            }
+
+            session.finishMove()
+        } finally {
+            isAnimating = false
+        }
+    }
+
+    private suspend fun animateInvalidSwap(a: Position, b: Position) {
+        val viewA = candyViews[a.column][a.row] ?: return
+        val viewB = candyViews[b.column][b.row] ?: return
+        val posA = candyPixelTopLeft(a.column, a.row)
+        val posB = candyPixelTopLeft(b.column, b.row)
+
+        audio.playWrongMove()
+        coroutineScope {
+            launch {
+                viewA.tween(viewA::x[posB.x], viewA::y[posB.y], time = SWAP_DURATION, easing = Easing.EASE_IN_OUT)
+            }
+            launch {
+                viewB.tween(viewB::x[posA.x], viewB::y[posA.y], time = SWAP_DURATION, easing = Easing.EASE_IN_OUT)
+            }
+        }
+        coroutineScope {
+            launch {
+                viewA.tween(viewA::x[posA.x], viewA::y[posA.y], time = SWAP_DURATION, easing = Easing.EASE_IN_OUT)
+            }
+            launch {
+                viewB.tween(viewB::x[posB.x], viewB::y[posB.y], time = SWAP_DURATION, easing = Easing.EASE_IN_OUT)
+            }
+        }
+    }
+
+    private suspend fun animateSwap(a: Position, b: Position) {
+        val viewA = candyViews[a.column][a.row]
+        val viewB = candyViews[b.column][b.row]
+        candyViews[a.column][a.row] = viewB
+        candyViews[b.column][b.row] = viewA
+
+        val posA = candyPixelTopLeft(a.column, a.row)
+        val posB = candyPixelTopLeft(b.column, b.row)
+        coroutineScope {
+            if (viewA != null) {
+                launch {
+                    viewA.tween(viewA::x[posB.x], viewA::y[posB.y], time = SWAP_DURATION, easing = Easing.EASE_IN_OUT)
+                }
+            }
+            if (viewB != null) {
+                launch {
+                    viewB.tween(viewB::x[posA.x], viewB::y[posA.y], time = SWAP_DURATION, easing = Easing.EASE_IN_OUT)
+                }
+            }
+        }
+    }
+
+    private suspend fun animateRemoval(cells: List<TileCell>) {
+        val viewsToRemove = cells.mapNotNull { cell ->
+            val pos = cell.position
+            val view = candyViews[pos.column][pos.row]
+            candyViews[pos.column][pos.row] = null
+            view
+        }
+
+        coroutineScope {
+            for (view in viewsToRemove) {
+                launch {
+                    view.tween(
+                        view::alpha[0.0],
+                        time = REMOVAL_DURATION,
+                        easing = Easing.EASE_OUT
+                    )
+                }
+            }
+        }
+        viewsToRemove.forEach { it.removeFromParent() }
+    }
+
+    private suspend fun animateDropsAndInserts(
+        dropMoves: List<GameMechanics.Move>,
+        insertMoves: List<GameMechanics.InsertMove>
+    ) {
+        // Prépare les déplacements des bonbons existants (un bonbon par Move)
+        val dropAnimations = dropMoves.mapNotNull { move ->
+            val view = candyViews[move.tile.column][move.tile.row] ?: return@mapNotNull null
+            candyViews[move.tile.column][move.tile.row] = null
+            candyViews[move.target.column][move.target.row] = view
+            val targetPixel = candyPixelTopLeft(move.target.column, move.target.row)
+            val rowsTraversed = (move.target.row - move.tile.row).coerceAtLeast(1)
+            Triple(view, targetPixel, rowsTraversed)
+        }
+
+        // Prépare les nouveaux bonbons arrivant par le haut de chaque colonne avec apparition en fondu
+        val insertsByColumn = insertMoves.groupBy { it.target.column }
+        val insertAnimations = mutableListOf<Triple<Image, Point, Int>>()
+        for ((column, columnInserts) in insertsByColumn) {
+            val count = columnInserts.size
+            for (insert in columnInserts) {
+                val startRow = insert.target.row - count
+                val view = createCandyImage(insert.tile, column, startRow).apply {
+                    alpha = 0.0
+                }
+                candyViews[column][insert.target.row] = view
+                val targetPixel = candyPixelTopLeft(column, insert.target.row)
+                insertAnimations.add(Triple(view, targetPixel, count))
+            }
+        }
+
+        coroutineScope {
+            for ((view, targetPixel, rowsTraversed) in dropAnimations) {
+                val duration = (rowsTraversed * DROP_DURATION_PER_ROW).seconds
+                launch {
+                    view.tween(
+                        view::x[targetPixel.x],
+                        view::y[targetPixel.y],
+                        time = duration,
+                        easing = Easing.EASE_IN
+                    )
+                }
+            }
+            for ((view, targetPixel, rowsTraversed) in insertAnimations) {
+                val duration = (rowsTraversed * DROP_DURATION_PER_ROW).seconds
+                launch {
+                    view.tween(
+                        view::x[targetPixel.x],
+                        view::y[targetPixel.y],
+                        view::alpha[1.0],
+                        time = duration,
+                        easing = Easing.EASE_IN
+                    )
+                }
+            }
+        }
+    }
+
+    private fun spawnFloatingPoints(cells: List<TileCell>, points: Int) {
+        if (cells.isEmpty()) return
+        val centerX = cells.map {
+            positionGrid.getPosition(it.position.column, it.position.row).x + positionGrid.tileSize / 2.0
+        }.average()
+        val centerY = cells.map {
+            positionGrid.getPosition(it.position.column, it.position.row).y + positionGrid.tileSize / 2.0
+        }.average()
+
+        val label = effectsContainer.text(
+            text = "+$points",
+            textSize = FLOATING_POINTS_FONT_SIZE,
+            font = resources.smallFont,
+            alignment = TextAlignment.MIDDLE_CENTER
+        ).apply {
+            xy(centerX, centerY)
+        }
+
+        root.launchImmediately {
+            label.tween(
+                label::y[centerY - FLOATING_POINTS_RISE],
+                label::alpha[0.0],
+                time = FLOATING_POINTS_DURATION,
+                easing = Easing.EASE_OUT
+            )
+            label.removeFromParent()
+        }
+    }
+
+    private fun showMultiplierBanner(multiplier: Int) {
+        multiplierFadeJob?.cancel()
+        multiplierTextView?.removeFromParent()
+
+        val banner = effectsContainer.text(
+            text = "x$multiplier",
+            textSize = MULTIPLIER_FONT_SIZE,
+            font = resources.largeFont,
+            alignment = TextAlignment.TOP_RIGHT
+        ).apply {
+            xy(SCORE_RIGHT_X, SCORE_Y + MULTIPLIER_OFFSET_Y)
+        }
+        multiplierTextView = banner
+
+        multiplierFadeJob = root.launchImmediately {
+            banner.tween(
+                banner::alpha[0.0],
+                time = MULTIPLIER_DURATION,
+                easing = Easing.EASE_IN
+            )
+            banner.removeFromParent()
+            if (multiplierTextView === banner) {
+                multiplierTextView = null
+            }
+        }
+    }
+
+    private fun createCandyImage(tile: Tile, column: Int, row: Int): Image {
+        val sprite = resources.candySprites[tile]
+            ?: error("Image manquante pour le bonbon $tile")
+        val pixel = candyPixelTopLeft(column, row)
+        return boardContainer.image(sprite).apply {
+            size(candySize, candySize)
+            xy(pixel.x, pixel.y)
+        }
+    }
+
+    private fun candyPixelTopLeft(column: Int, row: Int): Point {
+        val origin = positionGrid.getPosition(column, row)
+        return Point(origin.x + candyOffset, origin.y + candyOffset)
+    }
+
+    private fun areNeighbors(a: Position, b: Position): Boolean =
+        abs(a.column - b.column) + abs(a.row - b.row) == 1
 
     private fun createPositionGrid(): PositionGrid {
         val columns = session.level.field.columnsSize
@@ -180,6 +517,18 @@ class GameView(
         private const val SCORE_RIGHT_X = 640.0
         private const val SCORE_Y = 58.0
         private const val SCORE_FONT_SIZE = 72.0
+
+        private const val MULTIPLIER_OFFSET_Y = 78.0
+        private const val MULTIPLIER_FONT_SIZE = 64.0
+        private val MULTIPLIER_DURATION = 1.5.seconds
+
+        private const val FLOATING_POINTS_FONT_SIZE = 48.0
+        private const val FLOATING_POINTS_RISE = 60.0
+        private val FLOATING_POINTS_DURATION = 1.0.seconds
+
+        private val SWAP_DURATION = 0.16.seconds
+        private val REMOVAL_DURATION = 0.2.seconds
+        private const val DROP_DURATION_PER_ROW = 0.25
 
         private const val SETTINGS_ICON_SIZE = 92.0
         private const val SETTINGS_MARGIN = 22.0
