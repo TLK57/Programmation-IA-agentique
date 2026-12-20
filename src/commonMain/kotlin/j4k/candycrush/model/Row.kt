@@ -56,12 +56,6 @@ class Row {
      */
     fun size(): Int = tiles.size
 
-    /**
-     * Renvoie une copie indépendante de cette ligne.
-     */
-    internal fun copy(): Row =
-        if (isOutOfSpace) this else Row(tiles.copyOf(), false)
-
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
         if (other !is Row) return false

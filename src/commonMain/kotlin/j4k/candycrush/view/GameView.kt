@@ -371,7 +371,10 @@ class GameView(
                 endDialog.show(finalStatus)
             }
         } finally {
-            isAnimating = false
+            if (activeMoveJob === kotlin.coroutines.coroutineContext[Job]) {
+                isAnimating = false
+                activeMoveJob = null
+            }
         }
     }
 
