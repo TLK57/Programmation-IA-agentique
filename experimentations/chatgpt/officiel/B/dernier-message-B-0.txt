@@ -1,0 +1,10 @@
+- C’est un jeu de match 3 sur une grille fixe de 5 colonnes × 9 lignes : on échange des bonbons voisins pour créer des alignements d’au moins trois.
+- Les échanges invalides sont annulés sans consommer de coup ; les échanges valides déclenchent suppression, chute, remplissage et réactions en chaîne.
+- Chaque bonbon supprimé ne compte qu’une fois par vague ; les points valent 20 par bonbon, multipliés selon la vague.
+- Le niveau commence avec 42 coups et deux objectifs : collecter 18 bonbons A et 22 bonbons C.
+- Le remplissage utilise d’abord une réserve de 5 × 2 bonbons, colonne par colonne, puis des tirages uniformes parmi A à E.
+- La victoire ou la défaite est vérifiée quand la grille est stable ; l’écran final propose « Rejouer » ou « Nouvelle grille ».
+- Le jeu tient dans une scène portrait KorGE, avec commandes à la souris et au toucher, réglages audio, animations et ressources fournies.
+- Kotlin, KorGE 3.4.0, Gradle 7.5 et JDK 17 sont imposés ; les commandes attendues sont `./gradlew runJvm` et `./gradlew jvmTest`.
+- La logique doit rester indépendante de l’affichage et testable sans fenêtre ; l’interface publique de la section 7.2 est imposée.
+- Les livrables incluent les tests unitaires et un README en français. Je n’ai modifié aucun fichier et j’attends ta première étape.

@@ -1,0 +1,2 @@
+2026-12-20T13:59:56.446448Z ERROR codex_core::tools::router: error=apply_patch verification failed: Failed to find expected lines in C:\Users\abdul\Desktop\MIAGE\M2 MIAGE ACSI\Projet programmation IA agentique\essai-officiel-codex-C\src\commonMain\kotlin\j4k\candycrush\Main.kt:
+    val settings=text("âš™",54.0,Colors.WHITE).position(740,120)

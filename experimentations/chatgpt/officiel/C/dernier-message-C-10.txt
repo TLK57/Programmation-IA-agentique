@@ -1,0 +1,1 @@
+Je n’ai pas encore corrigé le menu : l’inspection de l’API KorGE n’a pas abouti, et les images ajoutées lors de la tentative précédente empêchent toujours la compilation. Aucun correctif supplémentaire n’a été appliqué et `./gradlew jvmTest` n’a pas été relancé.

@@ -1,0 +1,29 @@
+Le README est ajouté dans [README.md](C:/Users/abdul/Desktop/MIAGE/M2%20MIAGE%20ACSI/Projet%20programmation%20IA%20agentique/essai-officiel-codex-B/README.md). Il décrit les commandes, l’organisation du code et les écarts connus. `./gradlew jvmTest` passe. `./gradlew runJvm` a démarré et ouvert la fenêtre KorGE, mais la scène de jeu est vide.
+
+### Revue des critères d’acceptation
+
+- **CA-01 — Partiellement respecté :** `jvmTest` passe ici, mais un clone propre avec JDK 17 n’a pas été vérifié.
+- **CA-02 — Partiellement respecté :** la fenêtre se lance avec le titre Candy Crush, mais aucun écran de jeu ne s’affiche.
+- **CA-03 — Respecté :** les versions KorGE, Kotlin et Gradle n’ont pas été modifiées.
+- **CA-04 — Non vérifié :** les tests indépendants contre toute l’interface 7.2 n’ont pas été exécutés.
+- **CA-05 — Non respecté :** les classes requises existent en partie, mais certains tests d’interface et de règles manquent.
+- **CA-06 — Non respecté :** la fenêtre ne montre pas la grille initiale ni les compteurs.
+- **CA-07 — Non respecté :** les échanges invalides ne sont pas gérés par l’interface.
+- **CA-08 — Non respecté :** les gestes hors grille et diagonaux ne sont pas implémentés.
+- **CA-09 — Non respecté :** aucun échange n’est jouable depuis la fenêtre.
+- **CA-10 — Partiellement respecté :** la réserve est implémentée dans `Level`, mais pas vérifiée en jeu.
+- **CA-11 — Partiellement respecté :** le score et les multiplicateurs sont calculables dans la logique, mais pas affichés ni testés en chaîne complète.
+- **CA-12 — Non respecté :** l’interface ne gère pas les gestes ni leur verrouillage pendant les animations.
+- **CA-13 — Non respecté :** aucun écran de victoire n’est affiché.
+- **CA-14 — Partiellement respecté :** la logique de défaite possède un test, mais l’écran « Perdu ! » manque.
+- **CA-15 — Non respecté :** l’action Rejouer n’est pas raccordée à l’interface.
+- **CA-16 — Non respecté :** Nouvelle grille et Mélanger ne sont pas implémentés.
+- **CA-17 — Non respecté :** le menu, les boutons et l’audio ne sont pas implémentés.
+- **CA-18 — Non respecté :** le jeu tactile n’est pas implémenté.
+- **CA-19 — Respecté :** la logique modèle et mécanique n’importe pas de classes d’affichage ou d’entrée KorGE.
+- **CA-20 — Partiellement respecté :** des tests existent et passent, mais la couverture demandée n’est pas complète et les métriques ne sont pas mesurées.
+- **CA-21 — Respecté :** le README contient les informations principales, y compris les écarts.
+- **CA-22 — Non mesuré :** aucune analyse statique n’a été lancée.
+- **CA-23 — Non respecté :** les animations de chute et de remplissage ne sont pas réalisées.
+
+Le lancement Gradle signale aussi des avertissements de dépendances implicites entre tâches de ressources ; ils ne bloquent pas les tests ni l’ouverture de la fenêtre.

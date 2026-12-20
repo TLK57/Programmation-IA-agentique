@@ -1,0 +1,7 @@
+La fonctionnalité est ajoutée : après une victoire au niveau 1, « Suivant » charge le niveau 2; après une victoire au niveau 2, ce bouton n’apparaît pas. « Rejouer » relance le niveau en cours, et la grille s’adapte à ses dimensions.
+
+- Les deux niveaux sont définis dans [Levels.kt](C:/Users/abdul/Desktop/MIAGE/M2%20MIAGE%20ACSI/Projet%20programmation%20IA%20agentique/essai-officiel-codex-M1/src/commonMain/kotlin/j4k/candycrush/Levels.kt).
+- L’interface et ses commandes tiennent compte du niveau actif dans [Main.kt](C:/Users/abdul/Desktop/MIAGE/M2%20MIAGE%20ACSI/Projet%20programmation%20IA%20agentique/essai-officiel-codex-M1/src/commonMain/kotlin/j4k/candycrush/Main.kt).
+- Un test vérifie les dimensions, le contenu, la réserve et les objectifs du niveau 2 dans [GameTests.kt](C:/Users/abdul/Desktop/MIAGE/M2%20MIAGE%20ACSI/Projet%20programmation%20IA%20agentique/essai-officiel-codex-M1/src/commonTest/kotlin/j4k/candycrush/GameTests.kt).
+
+Vérification : `.\gradlew jvmTest` réussit. `.\gradlew runJvm` démarre l’application et ouvre sa fenêtre.

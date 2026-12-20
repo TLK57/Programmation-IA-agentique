@@ -1,0 +1,3 @@
+J’ai centralisé les données du niveau officiel dans `Level.default()` et remplacé leurs recopies dans `Main.kt`. `GameSession.reset()` restaure maintenant la grille et la réserve d’origine, en plus de remettre les compteurs à zéro.
+
+J’ai ajouté un test qui modifie la grille et consomme la réserve, puis vérifie que `reset()` restaure leur état initial. `./gradlew jvmTest` a réussi. Gradle signale toujours un problème de dépendance entre tâches de ressources KorGE, et les tests existants ont deux avertissements de non-null assertions.

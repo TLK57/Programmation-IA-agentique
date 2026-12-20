@@ -1,0 +1,5 @@
+Problème n° 6.
+Ce que j'ai fait : j'ai joué un échange invalide, puis un échange valide qui a provoqué une chute de bonbons.
+Ce qui se passe : rien n'est animé. L'échange invalide ne fait rien de visible ; pour un échange valide, la grille passe directement à son nouvel état, sans échange visible, sans disparition des bonbons, sans chute ni arrivée des nouveaux bonbons.
+Ce qui est attendu : les animations décrites par les exigences EF-04, EF-05, EF-08, EF-11 et EF-13 du cahier des charges (aller-retour pour un échange invalide, échange, disparition, chute, apparition des nouveaux bonbons par le haut), les gestes restant ignorés pendant ces animations (EF-06).
+Corrige ce problème, ajoute un test si c'est possible, puis relance ./gradlew jvmTest.

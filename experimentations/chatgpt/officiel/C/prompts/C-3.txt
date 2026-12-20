@@ -1,0 +1,5 @@
+Problème n° 3.
+Ce que j'ai fait : j'ai lancé le jeu et regardé l'écran.
+Ce qui se passe : les images fournies dans les ressources du projet ne sont pas utilisées. Les bonbons sont des cercles de couleur avec une lettre, il n'y a pas d'image de fond, pas d'icône pour les coups, pas d'image de bonbon à côté des objectifs, et la roue dentée des réglages n'apparaît pas.
+Ce qui est attendu : l'affichage décrit par l'exigence EF-34 (image de fond plein écran, icône des coups, image du bonbon pour chaque objectif, bonbons et roue dentée avec les images fournies), et EF-25 pour les objectifs.
+Corrige ce problème, ajoute un test si c'est possible, puis relance ./gradlew jvmTest.

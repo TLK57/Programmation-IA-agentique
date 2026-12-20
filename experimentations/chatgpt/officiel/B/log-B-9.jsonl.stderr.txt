@@ -1,0 +1,1 @@
+2026-12-20T13:37:41.315599Z ERROR codex_core::session: failed to record rollout items: thread 01a293a2-b0fa-7963-bf04-34e9bef9537f not found

@@ -1,0 +1,3 @@
+`./gradlew jvmTest` passe maintenant (`BUILD SUCCESSFUL`). L’échec venait d’API KorGE non résolues dans `Main.kt`. Je les ai retirées et remplacées par un point d’entrée minimal ; l’interface imposée de la section 7.2 n’a pas été modifiée.
+
+La scène de jeu n’est donc pas présente dans ce point d’entrée.

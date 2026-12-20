@@ -1,0 +1,3 @@
+Je n’ai pas appliqué de correctif ni relancé `./gradlew jvmTest`.
+
+`TurnResult` fournit le total des points et la liste des multiplicateurs, mais pas les points ni les positions supprimées pour chaque vague. Afficher les animations demandées correctement nécessite d’abord d’ajouter ces données au résultat de `GameSession.play()`.

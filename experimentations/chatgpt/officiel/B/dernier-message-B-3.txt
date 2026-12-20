@@ -1,0 +1,3 @@
+`GameMechanics` contient les sept méthodes demandées. Les tests couvrent les alignements horizontaux et verticaux de 3 et 6, les croisements, les trous, la suppression et la validation d’un échange.
+
+`./gradlew jvmTest` passe (`BUILD SUCCESSFUL`).

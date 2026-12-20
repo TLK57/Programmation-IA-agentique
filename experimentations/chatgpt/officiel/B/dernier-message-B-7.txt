@@ -1,0 +1,1 @@
+L’étape 7 n’est pas terminée. J’ai ajouté une première version de `Main.kt`, mais elle ne compile pas avec KorGE 3.4.0 : les accès aux ressources et certaines API d’affichage ne sont pas résolus. `./gradlew jvmTest` échoue donc à la compilation, et je n’ai pas lancé `./gradlew runJvm`.

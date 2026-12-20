@@ -1,0 +1,3 @@
+La logique testable du score, des objectifs et de l’issue du niveau est ajoutée dans `Level` : les vagues rapportent `20 × bonbons supprimés × multiplicateur`, les objectifs diminuent sans passer sous zéro, et victoire ou défaite est déterminée à la fin du coup. La victoire prévaut quand les objectifs sont atteints au dernier coup.
+
+Les tests couvrent les points d’une vague, les multiplicateurs de combo, la victoire, la défaite et la victoire au dernier coup. `./gradlew jvmTest` passe (`BUILD SUCCESSFUL`).

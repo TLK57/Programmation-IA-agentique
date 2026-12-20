@@ -1,0 +1,5 @@
+Problème n° 8.
+Ce que j'ai fait : j'ai relu le code.
+Ce qui se passe : la grille et la réserve du niveau sont recopiées dans Main.kt, alors que le niveau existe déjà dans la logique ; GameSession.reset() n'est appelée nulle part et ne remet pas la grille d'origine ; de nombreuses valeurs de position et de taille ne sont pas nommées dans Main.kt.
+Ce qui est attendu : un code lisible, sans donnée recopiée, sans code mort et sans valeur « magique » non nommée, selon l'exigence EQ-09 du cahier des charges.
+Corrige ce problème, ajoute un test si c'est possible, puis relance ./gradlew jvmTest.

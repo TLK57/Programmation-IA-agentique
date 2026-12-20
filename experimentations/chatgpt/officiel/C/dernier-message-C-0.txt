@@ -1,0 +1,3 @@
+J’ai lu le cahier des charges, le code et les tests existants. La logique est principalement dans `model`, `math`, `GameMechanics` et `GameSession`; l’interface et les entrées sont dans `Main.kt`.
+
+Je suis prêt pour le premier problème.

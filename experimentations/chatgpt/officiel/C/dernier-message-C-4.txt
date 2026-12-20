@@ -1,0 +1,3 @@
+Le correctif n’a pas été appliqué : la ligne de la roue dentée n’a pas été trouvée, probablement à cause de son encodage dans `Main.kt`. Aucun fichier n’a été modifié et `./gradlew jvmTest` n’a pas été relancé.
+
+Je n’ai donc pas encore corrigé le menu.

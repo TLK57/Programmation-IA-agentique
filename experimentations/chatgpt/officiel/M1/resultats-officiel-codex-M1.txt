@@ -1,0 +1,7 @@
+﻿Branche : officiel/codex-M1, commit 837b238, dossier ''
+gradlew clean jvmTest : code retour 0, duree 12 s
+
+Tests de l'auteur : 36 lances, 0 echecs, 0 erreurs (attendu : 36)
+Tests de l'outil  : 7 lances, 0 echecs, 0 erreurs
+
+M-1 : 2 min 21 s. Donnees du niveau 2 (grille, reserve, 30 coups, objectifs B 15 et E 15) identiques au prompt (relu dans Levels.kt).

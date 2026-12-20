@@ -1,0 +1,5 @@
+﻿Sonde (test jetable, hors du depot) jouee le 20 dec vers 14:35 :
+Avant le bug (officiel/codex-A, 10fc01a) : aucun symptome (76 seconds coups essayes).
+Apres le bug (commit cec5e85, message neutre 'chore(codex): preparation M-2') : coup 1 (1,4)<->(2,4) = 2 vagues (x1 puis x2) ; coup 2 (0,3)<->(0,4) = 3 bonbons, x2, 120 points au lieu de 60.
+Bug : le multiplicateur de GameSession devient un champ (et non une variable locale de play) ; au debut de chaque coup, play garde le plus grand (maxOf) au lieu de repartir a 1 ou 2.
+Apres la correction de Codex (72ff6e8, 'multiplier = 1' au debut de play) : sonde sans symptome (76 seconds coups). Codex n'a lance aucune commande git (ni log, ni diff). Son test de non-regression echoue : OutOfMemoryError a GameTests.kt:49 (sur le clone propre aussi).

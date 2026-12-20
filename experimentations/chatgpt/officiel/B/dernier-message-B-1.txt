@@ -1,0 +1,3 @@
+Étape 1 terminée : `Tile`, `TileCell` et `PositionGrid` sont créées avec des tests unitaires associés. `./gradlew jvmTest` passe (`BUILD SUCCESSFUL`).
+
+Gradle signale des avertissements de configuration des tâches de ressources et des fonctionnalités dépréciées ; aucune erreur de test.

@@ -1,0 +1,11 @@
+Run 0 debut : 2026-12-20 14:10:32
+Run 0 fin   : 2026-12-20 14:23:05 (code 0)
+Run 1 debut : 2026-12-20 14:23:24
+Run 1 fin   : 2026-12-20 14:23:26 (code 2)
+(Run 1 ci-dessus : appel refuse par codex, option -s non acceptee par 'exec resume', aucun travail fait ; relance 1 refaite ci-dessous)
+Run 1 debut : 2026-12-20 14:25:01
+Run 1 fin   : 2026-12-20 14:25:15 (code 0)
+Run 2 debut : 2026-12-20 14:25:28
+Run 2 fin   : 2026-12-20 14:25:37 (code 0)
+Run 3 debut : 2026-12-20 14:25:54
+Run 3 fin   : 2026-12-20 14:26:20 (code 0)

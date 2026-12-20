@@ -1,0 +1,3 @@
+J’ai commencé à remplacer les cercles par les sprites de `candy_donuts.png` et ajouté le fond, l’icône des coups et les images des objectifs. La compilation a échoué : `resourcesVfs` n’est pas résolu dans ce contexte, et une position d’objectif avait des coordonnées incompatibles.
+
+Je n’ai pas pu valider le correctif : `./gradlew jvmTest` a échoué à la compilation. La roue dentée n’a pas encore été remplacée.

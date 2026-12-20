@@ -1,0 +1,5 @@
+Problème n° 5.
+Ce que j'ai fait : j'ai joué des coups valides et invalides, et j'ai activé la musique dans le menu de réglages.
+Ce qui se passe : le jeu ne fait aucun bruit : pas de son de suppression, pas de son d'erreur, pas de son de combo pendant les réactions en chaîne, et pas de musique quand elle est activée.
+Ce qui est attendu : les sons et la musique fournis dans les ressources, joués comme le décrivent les exigences EF-15, EF-36 et EF-37 du cahier des charges, et coupés immédiatement quand on désactive les sons ou la musique.
+Corrige ce problème, ajoute un test si c'est possible, puis relance ./gradlew jvmTest.

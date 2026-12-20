@@ -1,0 +1,3 @@
+La grille n’avait pas de positionnement : son origine restait en `(0, 0)`. Je l’ai placée à `(boardX, boardY)`, sous le bandeau. J’ai aussi supprimé le texte fixe « MOVES 42 A 18 C 22 » et placé à sa place le texte dynamique, calculé depuis les coups et objectifs du niveau. Le score reste actualisé par `repaint()`.
+
+Un test d’affichage nécessiterait de lancer une scène KorGE; les compteurs dynamiques sont déjà couverts indirectement par la logique de partie. `./gradlew jvmTest` a réussi. Gradle signale toujours un problème de dépendance entre tâches de ressources KorGE, ainsi que deux avertissements de non-null assertions dans les tests existants.

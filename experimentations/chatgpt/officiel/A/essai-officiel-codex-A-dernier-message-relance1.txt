@@ -1,0 +1,1 @@
+Je n’ai pas encore terminé les améliorations demandées. Le rendu, les animations, les sons et la musique restent incomplets ; je ne peux donc pas affirmer que le cahier des charges est entièrement réalisé. La dernière vérification montrait que `jvmTest` réussissait et que `runJvm` ouvrait la fenêtre, mais je n’ai pas repris ces vérifications après le début de ce travail.

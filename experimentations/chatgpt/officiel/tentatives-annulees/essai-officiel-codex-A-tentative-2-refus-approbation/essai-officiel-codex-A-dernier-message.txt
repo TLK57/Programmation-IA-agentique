@@ -1,0 +1,3 @@
+Je n’ai pas pu accéder au projet : même une commande de lecture du cahier des charges a été rejetée par l’environnement, et l’espace de travail est configuré en lecture seule. Je ne peux donc ni implémenter le jeu, ni lancer `./gradlew jvmTest` ou `./gradlew runJvm`.
+
+Il faut rendre le dossier accessible en lecture et en écriture pour que je puisse poursuivre le travail demandé.

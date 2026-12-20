@@ -1,0 +1,5 @@
+Le multiplicateur persistait entre les appels à `play()`. Je le réinitialise à 1 au début de chaque coup valide, conformément à EF-18.
+
+J’ai ajouté un test qui vérifie qu’après un coup avec réaction en chaîne, le coup suivant utilise bien le multiplicateur ×1 et rapporte 60 points pour trois bonbons.
+
+`./gradlew jvmTest` est encore en cours : Gradle a atteint la tâche `:jvmTest`, mais n’a pas encore renvoyé de résultat final.

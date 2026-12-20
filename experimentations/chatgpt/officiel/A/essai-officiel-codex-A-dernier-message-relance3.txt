@@ -1,0 +1,1 @@
+`./gradlew jvmTest` réussit : les 6 tests passent. Je n’ai pas réalisé les améliorations restantes dans cette réponse ; le rendu, l’audio et les animations ne couvrent donc toujours pas tout le cahier des charges. Je n’ai pas relancé `runJvm` cette fois-ci.

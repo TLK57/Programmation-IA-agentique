@@ -1,0 +1,6 @@
+﻿Branche : officiel/codex-M2, commit 72ff6e8, dossier ''
+gradlew clean jvmTest : code retour 1, duree 122 s
+
+ECHEC j4k.candycrush.GameTests.multiplierResetsForEachMoveAfterAChainReaction[jvm]
+Tests de l'auteur : 36 lances, 0 echecs, 0 erreurs (attendu : 36)
+Tests de l'outil  : 7 lances, 1 echecs, 0 erreurs

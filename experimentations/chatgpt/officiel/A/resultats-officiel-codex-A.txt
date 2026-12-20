@@ -1,0 +1,8 @@
+﻿Branche : officiel/codex-A, commit 10fc01a, dossier ''
+gradlew clean jvmTest : code retour 0, duree 12 s
+
+Tests de l'auteur : 36 lances, 0 echecs, 0 erreurs (attendu : 36)
+Tests de l'outil  : 6 lances, 0 echecs, 0 erreurs
+
+Modele reel : gpt-6-luna (fichier de session Codex). A-1 : 12 min 33 s ; relances A-R 1, 2 et 3 (14, 9 et 26 s) : Codex n'a plus rien modifie et a dit que le rendu, l'audio et les animations restaient incomplets.
+Tentatives annulees : 16 dec (echec de connexion), 20 dec 14:07 (toutes les commandes refusees faute d'approbation).

@@ -1,0 +1,5 @@
+La cause était dans `repaint()` : `board.removeChildren()` supprimait aussi la zone `boardBg` qui recevait les gestes. Après le premier coup, les événements n’avaient donc plus de cible.
+
+J’ai placé le rendu des cases et des bonbons dans un conteneur séparé, que `repaint()` peut vider sans retirer la zone interactive. Aucun test unitaire pertinent ne peut vérifier la présence de cette cible dans la scène KorGE; les tests de logique existants sont restés inchangés.
+
+`./gradlew jvmTest` a réussi. Gradle a signalé un avertissement de dépendance de tâches liées aux ressources KorGE, ainsi que deux avertissements de non-null assertions dans les tests existants.

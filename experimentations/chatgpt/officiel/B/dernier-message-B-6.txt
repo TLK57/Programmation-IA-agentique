@@ -1,0 +1,1 @@
+Je n’ai pas encore pu créer la scène ni lancer `runJvm` et `jvmTest`. La tentative de patch a échoué avant toute modification : son format était invalide.

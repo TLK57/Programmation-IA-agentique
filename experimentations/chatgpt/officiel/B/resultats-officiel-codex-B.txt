@@ -1,0 +1,10 @@
+﻿Branche : officiel/codex-B, commit 24fa749, dossier ''
+gradlew clean jvmTest : code retour 1, duree 13 s
+
+ECHEC GameMechanicsTest.insertNewTileMoves[jvm]
+ECHEC GameMechanicsTest.getNextDropMove[jvm]
+ECHEC GameMechanicsTest.moveTileToAnotherPosition[jvm]
+Tests de l'auteur : 36 lances, 3 echecs, 0 erreurs (attendu : 36)
+Tests de l'outil  : 12 lances, 0 echecs, 0 erreurs
+
+Modele : gpt-6-luna (comme A). B-6 (scene de jeu) : Codex s'arrete apres un patch au format invalide (apply_patch refuse), sans rien modifier ; ses tests passant, pas de relance B-R (regle). B-8 : rien fait, faute de scene. B-7 : ses tests ne compilaient pas, relance B-R reussie. Resultat : jeu sans scene (fenetre vide), logique seule.

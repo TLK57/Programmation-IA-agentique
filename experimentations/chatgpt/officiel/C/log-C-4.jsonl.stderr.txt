@@ -1,0 +1,12 @@
+2026-12-20T13:42:25.973198Z ERROR codex_core::tools::router: error=apply_patch verification failed: Failed to find expected lines in C:\Users\abdul\Desktop\MIAGE\M2 MIAGE ACSI\Projet programmation IA agentique\essai-officiel-codex-C\src\commonMain\kotlin\j4k\candycrush\Main.kt:
+    val settings=text("âš™",54.0,Colors.WHITE).position(740,120)
+    settings.onClick {
+        menu=!menu
+        overlay.removeChildren()
+        if(menu) {
+            fun option(label:String, y:Double, action:()->Unit) { val item=text(label,25.0,Colors.WHITE).position(570,y.toInt()); item.onClick { action(); menu=false; repaint() } }
+            option("Sons ${if(sound) "ON" else "OFF"}",190.0) { sound=!sound }
+            option("Musique ${if(music) "ON" else "OFF"}",245.0) { music=!music }
+            option("MÃ©langer",300.0) { session=GameSession(Level(randomBoard(),START_RESERVE)) }
+            option("Recommencer",355.0) { session=GameSession(Level(START_FIELD,START_RESERVE)) }
+        }

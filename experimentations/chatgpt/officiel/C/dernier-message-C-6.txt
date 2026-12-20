@@ -1,0 +1,3 @@
+Je n’ai pas encore corrigé ce problème. Le coup est entièrement résolu de façon synchrone dans `GameSession.play()` avant que l’interface puisse afficher l’échange, la suppression, la chute et le remplissage étape par étape. Le délai actuel de 180 ms ne fait qu’afficher le résultat final.
+
+Je n’ai apporté aucune modification et n’ai pas relancé `./gradlew jvmTest`.

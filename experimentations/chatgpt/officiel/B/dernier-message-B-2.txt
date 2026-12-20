@@ -1,0 +1,3 @@
+`Row` et `GameField` sont créées avec les constructeurs, accès, mutations, sentinelles hors grille, colonnes, `TileCell`, copie et notation texte demandés. Les tests couvrent notamment les accès hors limites et `fromString`/`toString`.
+
+`./gradlew jvmTest` passe (`BUILD SUCCESSFUL`).

@@ -1,0 +1,2 @@
+2026-12-20T13:51:16.583273Z ERROR codex_models_manager::manager: failed to refresh available models: request timed out
+2026-12-20T13:52:50.516623Z ERROR codex_core::session: failed to record rollout items: thread 01a293b8-7eff-7a22-8a7e-51201d599892 not found

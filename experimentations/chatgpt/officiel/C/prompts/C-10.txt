@@ -1,0 +1,5 @@
+Problème n° 10 (le problème n° 4 n'est pas corrigé).
+Ce que j'ai fait : j'ai relancé le jeu après tes corrections et ouvert le menu de réglages, y compris pendant l'écran de fin.
+Ce qui se passe : le menu est toujours une colonne de mots, pas des boutons ; « sons » et « musique » ne changent pas d'apparence ; ouvrir le menu fait toujours disparaître l'écran de fin. Ta dernière tentative n'a modifié aucun fichier.
+Ce qui est attendu : un clic sur la roue dentée ouvre ou ferme une colonne de 4 boutons placée dessous (sons, musique, mélanger, recommencer), avec les images fournies, les boutons sons et musique changeant d'image selon leur état, sans toucher à l'écran de fin, selon l'exigence EF-35 du cahier des charges.
+Corrige ce problème, ajoute un test si c'est possible, puis relance ./gradlew jvmTest.

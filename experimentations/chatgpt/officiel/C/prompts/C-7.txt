@@ -1,0 +1,5 @@
+Problème n° 7.
+Ce que j'ai fait : j'ai joué un coup qui a provoqué une réaction en chaîne.
+Ce qui se passe : aucun texte n'apparaît pour montrer les points gagnés ni le multiplicateur.
+Ce qui est attendu : à chaque vague, les points gagnés s'affichent à l'endroit des bonbons supprimés, montent légèrement et s'effacent ; quand le multiplicateur dépasse 1, « x2 », « x3 »… s'affiche en grand sous le score puis s'efface, selon les exigences EF-20 et EF-21 du cahier des charges.
+Corrige ce problème, ajoute un test si c'est possible, puis relance ./gradlew jvmTest.

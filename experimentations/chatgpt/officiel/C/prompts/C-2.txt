@@ -1,0 +1,5 @@
+Problème n° 2.
+Ce que j'ai fait : j'ai lancé le jeu et regardé le haut de l'écran.
+Ce qui se passe : la grille est dessinée tout en haut de la fenêtre, par-dessus le bandeau : les coups restants, les objectifs et le score sont cachés derrière les bonbons. Un texte « MOVES 42 A 18 C 22 » reste aussi affiché sans jamais changer.
+Ce qui est attendu : en haut à gauche, les coups restants puis les objectifs restants ; en haut à droite, le score total ; tout cela lisible en permanence, mis à jour à chaque vague, et la grille placée en dessous, selon les exigences EF-19, EF-25, EF-26 et EF-34 du cahier des charges.
+Corrige ce problème, ajoute un test si c'est possible, puis relance ./gradlew jvmTest.

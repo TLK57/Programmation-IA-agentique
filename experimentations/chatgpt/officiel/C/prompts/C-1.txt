@@ -1,0 +1,5 @@
+Problème n° 1.
+Ce que j'ai fait : j'ai lancé le jeu, j'ai fait glisser un bonbon pour former un alignement, puis j'ai essayé de jouer un deuxième coup valide.
+Ce qui se passe : le premier coup est bien joué, mais ensuite la grille ne réagit plus à aucun geste : la partie est bloquée.
+Ce qui est attendu : après chaque coup, une fois la grille stable, le joueur reprend la main et peut jouer jusqu'à la fin de la partie, sans que des gestes répétés ou rapides bloquent le jeu, selon les exigences EF-05, EF-16 et EQ-10 du cahier des charges.
+Corrige ce problème, ajoute un test si c'est possible, puis relance ./gradlew jvmTest.

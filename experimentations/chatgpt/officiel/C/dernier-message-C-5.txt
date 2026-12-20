@@ -1,0 +1,3 @@
+Je n’ai pas corrigé le problème : je n’ai pas confirmé les API audio de KorGE 3.4.0, et je n’ai pas modifié le code ni relancé `./gradlew jvmTest`.
+
+L’inspection a aussi montré que les corrections des problèmes 3 et 4 n’ont pas été appliquées : `Main.kt` utilise toujours des formes temporaires et du texte pour le menu. Le menu efface l’overlay de fin à son ouverture. Il faudra traiter ces écarts en même temps que l’audio pour que le rendu demandé soit complet.
