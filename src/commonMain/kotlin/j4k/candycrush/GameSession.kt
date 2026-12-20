@@ -19,6 +19,8 @@ class GameSession(val level: Level, private val tileStore: (Int) -> Tile = { lev
     /** Tente un échange puis résout intégralement les vagues si le coup est valide. */
     fun play(a: Position, b: Position): TurnResult? {
         if (status != GameStatus.PLAYING || !mechanics.isSwapAllowed(a,b)) return null
+        // EF-18: a combo multiplier belongs to one move only.
+        multiplier = 1
         mechanics.swapTiles(a,b); movesLeft--
         var matches = (mechanics.getConnectedTiles(a) + mechanics.getConnectedTiles(b)).distinctBy { it.position }
         val initialLines = mutableSetOf<String>()

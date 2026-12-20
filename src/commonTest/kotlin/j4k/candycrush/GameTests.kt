@@ -43,4 +43,13 @@ class GameTests {
         var index=0; val s=GameSession(l) { listOf(Tile.E,Tile.A,Tile.B)[(index++)%3] }; val result=s.play(Position(0,0),Position(1,0))
         assertTrue(result != null); assertEquals(GameStatus.LOST,result!!.status)
     }
+    @Test fun multiplierResetsForEachMoveAfterAChainReaction() {
+        val l=Level("[A,B,A]\n[B,A,B]\n[C,C,C]", "[E,E,E]", 2, emptyList())
+        val session=GameSession(l) { Tile.E }
+        val first=session.play(Position(0,2),Position(1,2))!!
+        assertTrue(first.waveMultipliers.size >= 2)
+        val second=session.play(Position(0,0),Position(1,0))!!
+        assertEquals(listOf(1),second.waveMultipliers)
+        assertEquals(60,second.points)
+    }
 }
