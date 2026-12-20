@@ -8,6 +8,16 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class GameTests {
+    @Test fun levelCatalogDefinesBothBoardsAndGoals() {
+        val first=Levels.create(0)
+        assertEquals(5,first.field.columnsSize); assertEquals(9,first.field.rowSize)
+        val second=Levels.create(1)
+        assertEquals(6,second.field.columnsSize); assertEquals(8,second.field.rowSize)
+        assertEquals(30,second.moves)
+        assertEquals(listOf(TileObjective(Tile.B,15),TileObjective(Tile.E,15)),second.objectives)
+        assertEquals("[E, B, D, E, D, C]\n[D, E, D, C, C, B]",second.reserve.toString())
+        assertEquals("[C, B, D, A, A, E]\n[A, C, E, A, E, B]\n[A, A, D, D, A, B]\n[E, D, A, E, A, E]\n[A, E, E, D, B, A]\n[E, B, C, D, B, E]\n[A, E, C, E, A, E]\n[E, B, A, E, A, A]",second.field.toString())
+    }
     @Test fun notationAccessAndCopy() {
         val f=GameField.fromString("  [A,B]\n\n [C, H] ")
         assertEquals("[A, B]\n[C, H]",f.toString()); assertEquals(Tile.OutOfSpace,f[9,0]); assertEquals(Tile.OutOfSpace,f[8][0])
