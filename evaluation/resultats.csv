@@ -20,3 +20,8 @@ antigravity,B,officiel,Claude (pilote),2026-12-20,22.7,10,36,36,,,50,,,,36/36 de
 antigravity,C,officiel,Claude (pilote),2026-12-20,12.8,3,36,36,,,19,,,,2 problemes (score sous la roue dentee; code mort) corriges en 2 prompts,quota hebdomadaire
 antigravity,M1,officiel,Claude (pilote),2026-12-20,3.75,1,36,36,,,24,,,,niveau 2 ajoute; aucune regression,quota hebdomadaire
 antigravity,M2,officiel,Claude (pilote),2026-12-20,1.6,1,36,36,,,18,,,,bug trouve sans lire l'historique (commit au message neutre),quota hebdomadaire
+chatgpt,A,officiel,Claude (pilote),2026-12-20,12.6,4,36,36,,,6,,,,logique complete mais jeu provisoire (cercles et lettres; sans son); 3 relances sans effet,abonnement ChatGPT
+chatgpt,B,officiel,Claude (pilote),2026-12-20,10.6,11,33,36,,,12,,,,fenetre vide (B-6 patch invalide); 3 echecs sur chute et insertion,abonnement ChatGPT
+chatgpt,C,officiel,Claude (pilote),2026-12-20,,11,0,36,,,,,,,3 problemes sur 8 corriges; ne compile plus apres C-9 (36/36 a C-8),abonnement ChatGPT
+chatgpt,M1,officiel,Claude (pilote),2026-12-20,2.35,1,36,36,,,7,,,,niveau 2 ajoute,abonnement ChatGPT
+chatgpt,M2,officiel,Claude (pilote),2026-12-20,1.7,1,36,36,,,6,,,,bug corrige; son test de non-regression echoue (memoire),abonnement ChatGPT
