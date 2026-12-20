@@ -10,7 +10,6 @@ import j4k.candycrush.math.PositionGrid
 import j4k.candycrush.math.PositionGrid.Position
 import j4k.candycrush.model.*
 
-private val colors = listOf(Colors.PINK, Colors.ORANGE, Colors.LIGHTBLUE, Colors.YELLOW, Colors.LIGHTGREEN)
 
 /** Démarre le jeu KorGE dans la fenêtre portrait imposée. */
 suspend fun main() = Korge(width=540, height=960, virtualWidth=810, virtualHeight=1440, title="Candy Crush") {
@@ -18,9 +17,13 @@ suspend fun main() = Korge(width=540, height=960, virtualWidth=810, virtualHeigh
     val boardX=45; val boardY=250; val size=144
     val grid=PositionGrid(boardX,boardY,5,9,size)
     var selected: Position?=null; var locked=false; var menu=false; var sound=true; var music=false
-    solidRect(810,1440,Colors["#4a2464"])
+    image(resourcesVfs["images/background.png"].readBitmap()).size(810,1440)
     val header=text("SCORE 0", 36.0, Colors.WHITE).position(590,35)
-    val status=text("", 30.0, Colors.WHITE).position(30,35)
+    val status=text("", 26.0, Colors.WHITE).position(90,35)
+    image(resourcesVfs["images/text_arrows_move.png"].readBitmap()).size(48,48).position(30,35)
+    val sheet=resourcesVfs["images/candy_donuts.png"].readBitmap()
+    val candyBitmaps=mapOf(Tile.A to 13,Tile.B to 7,Tile.C to 4,Tile.D to 9,Tile.E to 15).mapValues { (_, cell) -> sheet.slice((cell%5)*212,(cell/5)*212,212,212).extract() }
+    val objectivesView=container().position(30,95)
     val board=container().position(boardX,boardY)
     val tiles=board.container()
     val overlay=container()
@@ -31,8 +34,7 @@ suspend fun main() = Korge(width=540, height=960, virtualWidth=810, virtualHeigh
             tiles.solidRect(size-4,size-4,Colors["#5a3877"]).position(px+2,py+2)
             val t=session.level.field[x,y]
             if(t.isTile()) {
-                tiles.circle(size*0.36, colors[t.ordinal]).position(px+size*0.14,py+size*0.14)
-                tiles.text(t.shortName(),30.0,Colors.WHITE).position(px+size*0.39,py+size*0.36)
+                tiles.image(candyBitmaps.getValue(t)).size(size*0.85,size*0.85).position(px+size*0.075,py+size*0.075)
             }
         }
         header.text="SCORE ${session.score}"
@@ -40,6 +42,11 @@ suspend fun main() = Korge(width=540, height=960, virtualWidth=810, virtualHeigh
             "${objective.tile.shortName()} ${(objective.goal-(session.collected[objective.tile]?:0)).coerceAtLeast(0)}"
         }
         status.text="Moves ${session.movesLeft}   $objectives"
+        objectivesView.removeChildren()
+        session.level.objectives.forEachIndexed { index, objective ->
+            objectivesView.image(candyBitmaps.getValue(objective.tile)).size(42,42).position(index*120.0,0.0)
+            objectivesView.text("${(objective.goal-(session.collected[objective.tile]?:0)).coerceAtLeast(0)}",26.0,Colors.WHITE).position(index*120.0+48,5)
+        }
         overlay.removeChildren()
         if(session.status!=GameStatus.PLAYING) {
             overlay.solidRect(810,1440,Colors["#00000099"])
