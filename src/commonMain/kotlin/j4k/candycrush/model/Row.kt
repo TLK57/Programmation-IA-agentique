@@ -48,12 +48,6 @@ class Row {
     /** Retourne le nombre de cases de la ligne. */
     fun size(): Int = tiles.size
 
-    /** Crée une copie indépendante de cette ligne. */
-    fun copy(): Row {
-        if (isOutOfSpace) return OUT_OF_SPACE_INSTANCE
-        return Row(*tiles)
-    }
-
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
         if (other !is Row) return false
