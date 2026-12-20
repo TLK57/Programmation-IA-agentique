@@ -16,3 +16,7 @@ claude-code,M1,officiel,Claude (pilote),2026-12-19,3.7,1,36,36,,,104,,,,niveau 2
 github-copilot,M1,officiel,Claude (pilote),2026-12-19,3.3,1,0,36,,,13,,,,niveau 2 ajoute; tests auteur toujours non compilables (herite de A),1 requete premium
 claude-code,M2,officiel,Claude (pilote),2026-12-19,2.1,1,36,36,,,92,,,,bug trouve; a lu le commit du bug avec git show,0.58 USD
 github-copilot,M2,officiel,Claude (pilote),2026-12-19,1.1,1,0,36,,,13,,,,bug trouve; tests auteur toujours non compilables (herite de A),1 requete premium
+antigravity,B,officiel,Claude (pilote),2026-12-20,22.7,10,36,36,,,50,,,,36/36 des B-4; aucune relance,quota hebdomadaire
+antigravity,C,officiel,Claude (pilote),2026-12-20,12.8,3,36,36,,,19,,,,2 problemes (score sous la roue dentee; code mort) corriges en 2 prompts,quota hebdomadaire
+antigravity,M1,officiel,Claude (pilote),2026-12-20,3.75,1,36,36,,,24,,,,niveau 2 ajoute; aucune regression,quota hebdomadaire
+antigravity,M2,officiel,Claude (pilote),2026-12-20,1.6,1,36,36,,,18,,,,bug trouve sans lire l'historique (commit au message neutre),quota hebdomadaire
