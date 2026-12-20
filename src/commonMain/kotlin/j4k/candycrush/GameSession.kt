@@ -231,6 +231,45 @@ class GameSession(val level: Level) {
         )
     }
 
+    /**
+     * Recharge la grille et la réserve d'origine, puis réinitialise le score,
+     * les coups restants et les objectifs (EF-31).
+     */
+    fun restart() {
+        level.reset()
+        resetProgress()
+    }
+
+    /**
+     * Remplit toute la grille avec des bonbons tirés via [randomTileProvider] sans créer
+     * d'alignement initial, restaure la réserve et réinitialise score, coups et objectifs (EF-32).
+     */
+    fun shuffle(randomTileProvider: () -> Tile = { Tile.randomTile() }) {
+        level.reset()
+        val field = level.field
+        for (row in 0 until field.rowSize) {
+            for (column in 0 until field.columnsSize) {
+                field[column, row] = Tile.Hole
+            }
+        }
+        for (row in 0 until field.rowSize) {
+            for (column in 0 until field.columnsSize) {
+                val pos = Position(column, row)
+                do {
+                    field[pos] = randomTileProvider()
+                } while (mechanics.isInRowWithThree(pos))
+            }
+        }
+        resetProgress()
+    }
+
+    private fun resetProgress() {
+        score = 0
+        movesLeft = level.maxMoves.coerceAtLeast(0)
+        collectedByTile.clear()
+        status = GameStatus.PLAYING
+    }
+
     private fun collectUniqueMatches(positions: List<Position>): List<TileCell> {
         val unique = linkedMapOf<Position, TileCell>()
         for (pos in positions) {

@@ -21,6 +21,27 @@ class Level(
      */
     val reserve: GameField? = reserveData?.let { GameField.fromString(it) }
 
+    private val initialField: GameField = field.clone()
+    private val initialReserve: GameField? = reserve?.clone()
+
+    /**
+     * Restaure la grille et la réserve à leur état d'origine.
+     */
+    fun reset() {
+        copyField(from = initialField, to = field)
+        if (reserve != null && initialReserve != null) {
+            copyField(from = initialReserve, to = reserve)
+        }
+    }
+
+    private fun copyField(from: GameField, to: GameField) {
+        for (row in 0 until from.rowSize) {
+            for (column in 0 until from.columnsSize) {
+                to[column, row] = from[column, row]
+            }
+        }
+    }
+
     /**
      * Objectif de collecte d'un nombre [goal] de bonbons de type [tile].
      */

@@ -1,6 +1,8 @@
 package j4k.candycrush.view
 
 import com.soywiz.klock.seconds
+import com.soywiz.korev.Key
+import com.soywiz.korge.input.keys
 import com.soywiz.korge.input.mouse
 import com.soywiz.korge.tween.get
 import com.soywiz.korge.tween.tween
@@ -13,8 +15,10 @@ import com.soywiz.korge.view.container
 import com.soywiz.korge.view.image
 import com.soywiz.korge.view.roundRect
 import com.soywiz.korge.view.size
+import com.soywiz.korge.view.solidRect
 import com.soywiz.korge.view.text
 import com.soywiz.korge.view.xy
+import com.soywiz.korim.bitmap.BmpSlice
 import com.soywiz.korim.color.Colors
 import com.soywiz.korim.text.TextAlignment
 import com.soywiz.korio.async.launchImmediately
@@ -36,7 +40,8 @@ import kotlin.math.hypot
 import kotlin.math.min
 
 /**
- * Construit et anime l'affichage principal du jeu (fond, bandeau supérieur, grille et interactions).
+ * Construit et anime l'affichage principal du jeu (fond, bandeau supérieur, grille,
+ * menu de réglages, écran de fin et interactions).
  */
 class GameView(
     private val root: Stage,
@@ -48,20 +53,26 @@ class GameView(
     private val candySize: Double = positionGrid.tileSize * CANDY_FILL_RATIO
     private val candyOffset: Double = (positionGrid.tileSize - candySize) / 2.0
 
+    private val boardInputArea: Container
     private val boardContainer: Container
     private val effectsContainer: Container
     private val movesText: Text
+    private val objectiveIcons: MutableMap<Tile, Image> = mutableMapOf()
     private val objectiveTexts: MutableMap<Tile, Text> = mutableMapOf()
     private val scoreText: Text
+    private val settingsMenu: SettingsMenu
+    private val endDialog: EndDialog
 
     private val candyViews: Array<Array<Image?>> = Array(positionGrid.columns) {
         arrayOfNulls<Image>(positionGrid.rows)
     }
 
     private var isAnimating: Boolean = false
+    private var activeMoveJob: Job? = null
     private var activeGesture: ActiveGesture? = null
     private var multiplierTextView: Text? = null
     private var multiplierFadeJob: Job? = null
+    private var debugLettersMode: Boolean = false
 
     private data class ActiveGesture(
         val startPos: Position,
@@ -91,12 +102,13 @@ class GameView(
 
         for (objective in session.level.objectives) {
             hudCursorX += HUD_ITEM_SPACING
-            val sprite = resources.candySprites[objective.tile]
+            val sprite = currentSpriteFor(objective.tile)
             if (sprite != null) {
-                root.image(sprite).apply {
+                val icon = root.image(sprite).apply {
                     size(HUD_ICON_SIZE, HUD_ICON_SIZE)
                     xy(hudCursorX, HUD_ICON_Y)
                 }
+                objectiveIcons[objective.tile] = icon
             }
             val objText = root.text(
                 text = session.remainingObjective(objective.tile).toString(),
@@ -119,12 +131,6 @@ class GameView(
             xy(SCORE_RIGHT_X, SCORE_Y)
         }
 
-        // Bouton de réglages en haut à droite
-        root.image(resources.settingsNormal).apply {
-            size(SETTINGS_ICON_SIZE, SETTINGS_ICON_SIZE)
-            xy(VIRTUAL_WIDTH - SETTINGS_ICON_SIZE - SETTINGS_MARGIN, SETTINGS_MARGIN)
-        }
-
         // Panneau translucide derrière la grille
         val gridWidth = (positionGrid.columns * positionGrid.tileSize).toDouble()
         val gridHeight = (positionGrid.rows * positionGrid.tileSize).toDouble()
@@ -138,12 +144,34 @@ class GameView(
             xy(positionGrid.x - BOARD_PANEL_PADDING, positionGrid.y - BOARD_PANEL_PADDING)
         }
 
+        boardInputArea = root.container().apply {
+            xy(positionGrid.x.toDouble(), positionGrid.y.toDouble())
+        }
+        boardInputArea.solidRect(gridWidth, gridHeight, Colors.TRANSPARENT_BLACK)
+
         boardContainer = root.container()
         effectsContainer = root.container()
+
+        settingsMenu = SettingsMenu(
+            root = root,
+            resources = resources,
+            audio = audio,
+            scope = root,
+            onShuffle = ::shuffleGame,
+            onRestart = ::restartGame
+        )
+
+        endDialog = EndDialog(
+            root = root,
+            resources = resources,
+            onReplay = ::restartGame,
+            onNewGrid = ::shuffleGame
+        )
 
         renderGrid()
         refreshHud()
         installBoardInputHandlers()
+        installDebugKeys()
     }
 
     /**
@@ -178,11 +206,44 @@ class GameView(
         scoreText.text = session.score.toString()
     }
 
+    /**
+     * Recommence le niveau d'origine en interrompant toute animation en cours (EF-31).
+     */
+    fun restartGame() {
+        resetAnimationsAndUiState()
+        session.restart()
+        renderGrid()
+        refreshHud()
+    }
+
+    /**
+     * Génère une nouvelle grille aléatoire sans alignement et réinitialise la partie (EF-32).
+     */
+    fun shuffleGame() {
+        resetAnimationsAndUiState()
+        session.shuffle()
+        renderGrid()
+        refreshHud()
+    }
+
+    private fun resetAnimationsAndUiState() {
+        activeMoveJob?.cancel()
+        activeMoveJob = null
+        multiplierFadeJob?.cancel()
+        multiplierFadeJob = null
+        multiplierTextView = null
+        effectsContainer.removeChildren()
+        isAnimating = false
+        activeGesture = null
+        endDialog.hide()
+        settingsMenu.close()
+    }
+
     private fun installBoardInputHandlers() {
-        root.mouse {
+        boardInputArea.mouse {
             onDown { info ->
-                if (isAnimating || session.status != GameStatus.PLAYING) return@onDown
-                val pos = info.currentPosLocal
+                if (!canInteractWithBoard()) return@onDown
+                val pos = info.currentPosStage
                 val cell = positionGrid.getField(pos.x.toInt(), pos.y.toInt())
                 if (!positionGrid.isOnGrid(cell) || session.level.field[cell].isNotTile()) {
                     activeGesture = null
@@ -193,11 +254,11 @@ class GameView(
 
             onMoveAnywhere { info ->
                 val gesture = activeGesture ?: return@onMoveAnywhere
-                if (isAnimating || session.status != GameStatus.PLAYING) {
+                if (!canInteractWithBoard()) {
                     activeGesture = null
                     return@onMoveAnywhere
                 }
-                val pos = info.currentPosLocal
+                val pos = info.currentPosStage
                 val distance = hypot(pos.x - gesture.pressX, pos.y - gesture.pressY)
                 if (distance >= positionGrid.tileSize) {
                     activeGesture = null
@@ -209,20 +270,57 @@ class GameView(
             onUpAnywhere { info ->
                 val gesture = activeGesture ?: return@onUpAnywhere
                 activeGesture = null
-                if (isAnimating || session.status != GameStatus.PLAYING) return@onUpAnywhere
-                val pos = info.currentPosLocal
+                if (!canInteractWithBoard()) return@onUpAnywhere
+                val pos = info.currentPosStage
                 val target = positionGrid.getField(pos.x.toInt(), pos.y.toInt())
                 handleSwapGesture(gesture.startPos, target)
             }
         }
     }
 
+    private fun installDebugKeys() {
+        root.keys {
+            down(Key.P) {
+                println(session.level.field.toString())
+            }
+            down(Key.D) {
+                debugLettersMode = !debugLettersMode
+                refreshDebugSprites()
+            }
+            down(Key.S) {
+                shuffleGame()
+            }
+            down(Key.R) {
+                restartGame()
+            }
+        }
+    }
+
+    private fun refreshDebugSprites() {
+        for ((tile, iconView) in objectiveIcons) {
+            currentSpriteFor(tile)?.let { iconView.bitmap = it }
+        }
+        val field = session.level.field
+        for (row in 0 until field.rowSize) {
+            for (column in 0 until field.columnsSize) {
+                val tile = field[column, row]
+                val view = candyViews[column][row]
+                if (tile.isTile() && view != null) {
+                    currentSpriteFor(tile)?.let { view.bitmap = it }
+                }
+            }
+        }
+    }
+
+    private fun canInteractWithBoard(): Boolean =
+        !isAnimating && !endDialog.isVisible && session.status == GameStatus.PLAYING
+
     private fun handleSwapGesture(start: Position, end: Position) {
         if (!positionGrid.isOnGrid(start) || !positionGrid.isOnGrid(end)) return
         if (!areNeighbors(start, end)) return
         if (session.level.field[start].isNotTile() || session.level.field[end].isNotTile()) return
 
-        root.launchImmediately {
+        activeMoveJob = root.launchImmediately {
             executeSwapSequence(start, end)
         }
     }
@@ -268,7 +366,10 @@ class GameView(
                 isChainWave = true
             }
 
-            session.finishMove()
+            val finalStatus = session.finishMove()
+            if (finalStatus != GameStatus.PLAYING) {
+                endDialog.show(finalStatus)
+            }
         } finally {
             isAnimating = false
         }
@@ -347,7 +448,6 @@ class GameView(
         dropMoves: List<GameMechanics.Move>,
         insertMoves: List<GameMechanics.InsertMove>
     ) {
-        // Prépare les déplacements des bonbons existants (un bonbon par Move)
         val dropAnimations = dropMoves.mapNotNull { move ->
             val view = candyViews[move.tile.column][move.tile.row] ?: return@mapNotNull null
             candyViews[move.tile.column][move.tile.row] = null
@@ -357,7 +457,6 @@ class GameView(
             Triple(view, targetPixel, rowsTraversed)
         }
 
-        // Prépare les nouveaux bonbons arrivant par le haut de chaque colonne avec apparition en fondu
         val insertsByColumn = insertMoves.groupBy { it.target.column }
         val insertAnimations = mutableListOf<Triple<Image, Point, Int>>()
         for ((column, columnInserts) in insertsByColumn) {
@@ -456,8 +555,11 @@ class GameView(
         }
     }
 
+    private fun currentSpriteFor(tile: Tile): BmpSlice? =
+        if (debugLettersMode) resources.debugCandySprites[tile] else resources.candySprites[tile]
+
     private fun createCandyImage(tile: Tile, column: Int, row: Int): Image {
-        val sprite = resources.candySprites[tile]
+        val sprite = currentSpriteFor(tile)
             ?: error("Image manquante pour le bonbon $tile")
         val pixel = candyPixelTopLeft(column, row)
         return boardContainer.image(sprite).apply {
@@ -529,8 +631,5 @@ class GameView(
         private val SWAP_DURATION = 0.16.seconds
         private val REMOVAL_DURATION = 0.2.seconds
         private const val DROP_DURATION_PER_ROW = 0.25
-
-        private const val SETTINGS_ICON_SIZE = 92.0
-        private const val SETTINGS_MARGIN = 22.0
     }
 }

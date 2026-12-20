@@ -249,4 +249,56 @@ class GameSessionTest {
         // Aucun coup supplémentaire ne peut être joué après la défaite
         assertFalse(session.canStartMove(Position(0, 0), Position(0, 1)))
     }
+
+    @Test
+    fun restartRestaureGrilleReserveScoreCoupsEtObjectifs() {
+        val level = Level.defaultLevel()
+        val initialFieldText = level.field.toString()
+        val initialReserveText = level.reserve.toString()
+        val session = GameSession(level)
+
+        // Joue un coup valide sur le niveau officiel : (2, 1) C <-> (2, 0) A forme 3 C verticaux?
+        // Vérifions : col 2 a A(0), C(1), C(2), E(3), C(4) -> échange (2, 3) E <-> (2, 4) C -> 3 C en (2,1),(2,2),(2,3)
+        val move = session.playMove(Position(2, 3), Position(2, 4))
+        assertTrue(move.valid)
+        assertTrue(session.score > 0)
+        assertEquals(41, session.movesLeft)
+
+        session.restart()
+
+        assertEquals(initialFieldText, level.field.toString())
+        assertEquals(initialReserveText, level.reserve.toString())
+        assertEquals(0, session.score)
+        assertEquals(42, session.movesLeft)
+        assertEquals(18, session.remainingObjective(Tile.A))
+        assertEquals(22, session.remainingObjective(Tile.C))
+        assertEquals(GameStatus.PLAYING, session.status)
+    }
+
+    @Test
+    fun shuffleProduitUneGrilleSansAlignementEtReinitialiseLesCompteurs() {
+        val level = Level.defaultLevel()
+        val session = GameSession(level)
+        val move = session.playMove(Position(2, 3), Position(2, 4))
+        assertTrue(move.valid)
+
+        session.shuffle(cyclingTiles(Tile.A, Tile.B, Tile.C, Tile.D, Tile.E))
+
+        assertEquals(0, session.score)
+        assertEquals(42, session.movesLeft)
+        assertEquals(18, session.remainingObjective(Tile.A))
+        assertEquals(22, session.remainingObjective(Tile.C))
+        assertEquals(GameStatus.PLAYING, session.status)
+
+        for (row in 0 until level.field.rowSize) {
+            for (col in 0 until level.field.columnsSize) {
+                val pos = Position(col, row)
+                assertTrue(level.field[pos].isTile())
+                assertFalse(
+                    session.mechanics.isInRowWithThree(pos),
+                    "Aucun alignement initial ne doit exister en $pos"
+                )
+            }
+        }
+    }
 }
