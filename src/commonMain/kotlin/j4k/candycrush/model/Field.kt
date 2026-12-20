@@ -94,6 +94,22 @@ class Level(levelData: String, reserveData: String? = null, val moves: Int = 42,
     val field: GameField = GameField.fromString(levelData)
     /** Réserve mutable, éventuellement absente. */
     val reserve: GameField? = reserveData?.let { GameField.fromString(it) }
+    private val initialField = field.clone()
+    private val initialReserve = reserve?.clone()
+    /** Restaure la grille et la réserve à leur état de création. */
+    fun reset() {
+        for (row in 0 until field.rowSize) for (column in 0 until field.columnsSize) field[column, row] = initialField[column, row]
+        if (reserve != null && initialReserve != null) {
+            for (row in 0 until reserve.rowSize) for (column in 0 until reserve.columnsSize) reserve[column, row] = initialReserve[column, row]
+        }
+    }
+    companion object {
+        /** Crée le niveau officiel décrit dans le cahier des charges. */
+        fun default() = Level(
+            "[D,B,A,B,D]\n[B,E,C,A,B]\n[B,E,C,C,B]\n[C,C,E,C,D]\n[B,B,C,A,D]\n[A,C,B,E,E]\n[D,E,E,B,A]\n[E,D,A,E,C]\n[E,A,D,C,B]",
+            "[E,C,B,A,D]\n[D,A,E,C,B]"
+        )
+    }
     /** Donne le prochain bonbon de la colonne. */
     fun getNextTile(column: Int): Tile {
         val source = reserve ?: return Tile.randomTile()

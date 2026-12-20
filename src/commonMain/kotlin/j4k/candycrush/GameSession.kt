@@ -38,6 +38,6 @@ class GameSession(val level: Level, private val tileStore: (Int) -> Tile = { lev
         return TurnResult(points, used, status)
     }
     /** Redémarre avec la grille d'origine et sa réserve. */
-    fun reset() { score=0; movesLeft=level.moves; collected.clear(); status=GameStatus.PLAYING }
+    fun reset() { level.reset(); score=0; movesLeft=level.moves; collected.clear(); status=GameStatus.PLAYING }
     companion object { /** Points gagnés par bonbon et par unité de multiplicateur. */ const val POINTS_PER_CANDY = 20 }
 }

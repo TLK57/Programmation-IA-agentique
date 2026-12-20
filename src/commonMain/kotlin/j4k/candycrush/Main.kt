@@ -10,13 +10,11 @@ import j4k.candycrush.math.PositionGrid
 import j4k.candycrush.math.PositionGrid.Position
 import j4k.candycrush.model.*
 
-private const val START_FIELD = "[D,B,A,B,D]\n[B,E,C,A,B]\n[B,E,C,C,B]\n[C,C,E,C,D]\n[B,B,C,A,D]\n[A,C,B,E,E]\n[D,E,E,B,A]\n[E,D,A,E,C]\n[E,A,D,C,B]"
-private const val START_RESERVE = "[E,C,B,A,D]\n[D,A,E,C,B]"
 private val colors = listOf(Colors.PINK, Colors.ORANGE, Colors.LIGHTBLUE, Colors.YELLOW, Colors.LIGHTGREEN)
 
 /** Démarre le jeu KorGE dans la fenêtre portrait imposée. */
 suspend fun main() = Korge(width=540, height=960, virtualWidth=810, virtualHeight=1440, title="Candy Crush") {
-    var session = GameSession(Level(START_FIELD, START_RESERVE))
+    var session = GameSession(Level.default())
     val boardX=45; val boardY=250; val size=144
     val grid=PositionGrid(boardX,boardY,5,9,size)
     var selected: Position?=null; var locked=false; var menu=false; var sound=true; var music=false
@@ -49,8 +47,8 @@ suspend fun main() = Korge(width=540, height=960, virtualWidth=810, virtualHeigh
             overlay.text(if(session.status==GameStatus.WON) "Bravo !" else "Perdu !",64.0,Colors.WHITE).position(285,610)
             val replay=overlay.text("Rejouer",34.0,Colors.WHITE).position(190,720)
             val shuffle=overlay.text("Nouvelle grille",34.0,Colors.WHITE).position(370,720)
-            replay.onClick { session=GameSession(Level(START_FIELD,START_RESERVE)); repaint() }
-            shuffle.onClick { session=GameSession(Level(randomBoard(),START_RESERVE)); repaint() }
+            replay.onClick { session=GameSession(Level.default()); repaint() }
+            shuffle.onClick { session=GameSession(Level(randomBoard(),Level.default().reserve.toString())); repaint() }
         }
     }
     repaint()
@@ -74,8 +72,8 @@ suspend fun main() = Korge(width=540, height=960, virtualWidth=810, virtualHeigh
             fun option(label:String, y:Double, action:()->Unit) { val item=text(label,25.0,Colors.WHITE).position(570,y.toInt()); item.onClick { action(); menu=false; repaint() } }
             option("Sons ${if(sound) "ON" else "OFF"}",190.0) { sound=!sound }
             option("Musique ${if(music) "ON" else "OFF"}",245.0) { music=!music }
-            option("Mélanger",300.0) { session=GameSession(Level(randomBoard(),START_RESERVE)) }
-            option("Recommencer",355.0) { session=GameSession(Level(START_FIELD,START_RESERVE)) }
+            option("Mélanger",300.0) { session=GameSession(Level(randomBoard(),Level.default().reserve.toString())) }
+            option("Recommencer",355.0) { session=GameSession(Level.default()) }
         }
     }
 }
@@ -88,3 +86,4 @@ private fun randomBoard(): String {
     }
     return field.toString()
 }
+

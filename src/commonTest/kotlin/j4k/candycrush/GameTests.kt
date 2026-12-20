@@ -43,4 +43,11 @@ class GameTests {
         var index=0; val s=GameSession(l) { listOf(Tile.E,Tile.A,Tile.B)[(index++)%3] }; val result=s.play(Position(0,0),Position(1,0))
         assertTrue(result != null); assertEquals(GameStatus.LOST,result!!.status)
     }
+    @Test fun resetRestoresOriginalBoardAndReserve() {
+        val level=Level.default(); val session=GameSession(level)
+        val original=level.field.toString(); val reserve=level.reserve.toString()
+        level.field[0,0]=Tile.Hole; level.getNextTile(0); session.reset()
+        assertEquals(original,level.field.toString()); assertEquals(reserve,level.reserve.toString())
+        assertEquals(42,session.movesLeft); assertEquals(0,session.score)
+    }
 }
