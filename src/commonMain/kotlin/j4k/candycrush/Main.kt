@@ -25,16 +25,17 @@ suspend fun main() = Korge(width=540, height=960, virtualWidth=810, virtualHeigh
     val header=text("SCORE 0", 36.0, Colors.WHITE).position(590,35)
     val status=text("", 30.0, Colors.WHITE).position(250,190)
     val board=container()
+    val tiles=board.container()
     val overlay=container()
     fun repaint() {
-        board.removeChildren()
+        tiles.removeChildren()
         for(y in 0 until 9) for(x in 0 until 5) {
             val px=x*size; val py=y*size
-            board.solidRect(size-4,size-4,Colors["#5a3877"]).position(px+2,py+2)
+            tiles.solidRect(size-4,size-4,Colors["#5a3877"]).position(px+2,py+2)
             val t=session.level.field[x,y]
             if(t.isTile()) {
-                board.circle(size*0.36, colors[t.ordinal]).position(px+size*0.14,py+size*0.14)
-                board.text(t.shortName(),30.0,Colors.WHITE).position(px+size*0.39,py+size*0.36)
+                tiles.circle(size*0.36, colors[t.ordinal]).position(px+size*0.14,py+size*0.14)
+                tiles.text(t.shortName(),30.0,Colors.WHITE).position(px+size*0.39,py+size*0.36)
             }
         }
         header.text="SCORE ${session.score}"
