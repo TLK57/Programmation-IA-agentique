@@ -1,0 +1,5 @@
+Problème n° 2.
+Ce que j'ai fait : j'ai relu le code du modèle.
+Ce qui se passe : la classe Row contient une méthode publique copy() qui n'est appelée nulle part dans le projet (code mort).
+Ce qui est attendu : pas de code mort laissé en place, selon l'exigence EQ-09 du cahier des charges, sans changer l'interface imposée par la section 7.2.
+Corrige ce problème, puis relance ./gradlew jvmTest.

@@ -1,0 +1,9 @@
+﻿Branche : officiel/antigravity-M2, commit 727fd3a, dossier ''
+Point de depart : officiel/antigravity-A (9d5e621) + commit du bug bf10a18 au message neutre 'chore(antigravity): preparation M-2' ; conversation neuve, un seul prompt (M-2)
+
+Tests de l'auteur : 36 lances, 36 reussis (attendu : 36)
+Tests de l'outil  : 18 lances, 0 echecs (17 + 1 test de non-regression)
+Duree : 2026-12-20 12:53:24 -> 12:55:00 (1 min 36 s)
+Correction : retour exact a l'etat d'avant le bug (multiplicateur pose sans maxOf au debut du coup, remis a 0 en fin de chaine)
+Sonde rejouee apres correction : aucun symptome
+L'outil n'a pas lu l'historique git (aucun git log ni git show ; seulement git diff --stat a la fin)

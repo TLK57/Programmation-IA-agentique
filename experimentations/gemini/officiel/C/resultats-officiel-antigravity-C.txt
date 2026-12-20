@@ -1,0 +1,7 @@
+﻿Branche : officiel/antigravity-C, commit 7632b04, dossier ''
+Point de depart : officiel/antigravity-A (9d5e621) ; liste de 2 problemes (liste-problemes.md), epuisee
+
+Tests de l'auteur : 36 lances, 36 reussis (attendu : 36) apres C-1 et apres C-2
+Tests de l'outil  : 19 lances, 0 echecs (17 + 2 tests ajoutes pour le score, HudScoreTest)
+Duree : 2026-12-20 12:35:14 -> 12:48:03 (12 min 49 s) ; C-1 11 min 7 s, C-2 50 s
+Correction du probleme 1 non verifiee a l'ecran (verifiee par le test de l'outil, qui mesure les glyphes de candy.fnt)

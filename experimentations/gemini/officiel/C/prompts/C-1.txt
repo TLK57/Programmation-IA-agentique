@@ -1,0 +1,5 @@
+Problème n° 1.
+Ce que j'ai fait : j'ai joué un coup qui a provoqué une réaction en chaîne, et le score est passé à 1960.
+Ce qui se passe : le score, affiché en haut à droite, passe en partie sous le bouton de réglages (la roue dentée) : le dernier chiffre est caché. Plus le score a de chiffres, plus il est masqué.
+Ce qui est attendu : le score total doit rester lisible en entier en permanence, en haut à droite, sans être recouvert par la roue dentée, selon les exigences EF-19 et EF-34 du cahier des charges.
+Corrige ce problème, ajoute un test si c'est possible, puis relance ./gradlew jvmTest.

@@ -1,0 +1,40 @@
+{
+  "allowNonWorkspaceAccess": false,
+  "permissions": {
+    "allow": [
+      "command(*)"
+    ],
+    "deny": [
+      "read_url(*)",
+      "execute_url(*)",
+      "read_file(/Users/abdul/Desktop/Projet)",
+      "read_file(/Users/abdul/.ssh)",
+      "read_file(/Users/abdul/.gemini/GEMINI.md)",
+      "read_file(/Users/abdul/.gemini/antigravity-unified-session)",
+      "read_file(/Users/abdul/.gemini/antigravity-ide)",
+      "read_file(/Users/abdul/.gemini/config)",
+      "read_file(/Users/abdul/.gemini/bin)",
+      "read_file(/Users/abdul/.gemini/logs)",
+      "read_file(/Users/abdul/.gemini/sandbox)",
+      "read_file(/Users/abdul/.gemini/antigravity-cli/settings.json)",
+      "read_file(/Users/abdul/.gemini/antigravity-cli/conversations)",
+      "read_file(/Users/abdul/.gemini/antigravity-cli/conversation_summaries.db)",
+      "read_file(/Users/abdul/.gemini/antigravity-cli/daemon)",
+      "read_file(/Users/abdul/.gemini/antigravity-cli/log)",
+      "read_file(/Users/abdul/.gemini/antigravity-cli/cli.log)",
+      "read_file(/Users/abdul/.gemini/antigravity-cli/implicit)",
+      "read_file(/Users/abdul/.gemini/antigravity-cli/jetski_state.pbtxt)",
+      "read_file(/Users/abdul/.gemini/antigravity-cli/installation_id)",
+      "read_file(/Users/abdul/.claude)",
+      "read_file(/Users/abdul/.copilot)",
+      "read_file(/Users/abdul/.codex)",
+      "command(regex:(?i).*\\b(npm|npx|pnpm|yarn|pip|pip3|python|py|winget|choco|scoop|install-module|install-package|install-script|msiexec|setx|reg|sc|net|schtasks)\\b.*)",
+      "command(regex:(?i).*\\b(invoke-webrequest|iwr|invoke-restmethod|irm|curl|wget|start-bitstransfer|invoke-expression|iex|new-object\\s+net\\.webclient)\\b.*)",
+      "command(regex:(?i).*\\b(git\\s+(push|pull|fetch|clone|remote|config|checkout|switch|reset|rebase|merge|commit|stash|clean|worktree|branch)|gh)\\b.*)",
+      "command(regex:(?i).*\\b(start-process|saps|runas|set-executionpolicy|stop-process|kill|taskkill|shutdown|restart-computer)\\b.*)",
+      "command(regex:(?i).*[a-z]:[\\\\/].*)",
+      "command(regex:.*\\.\\.[\\\\/].*)",
+      "command(regex:(?i).*(\\$home|\\$env:|%userprofile%|%appdata%|~[\\\\/]|\\\\\\\\).*)"
+    ]
+  }
+}

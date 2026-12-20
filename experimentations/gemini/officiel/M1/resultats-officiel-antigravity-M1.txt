@@ -1,0 +1,9 @@
+﻿Branche : officiel/antigravity-M1, commit ed085af, dossier ''
+Point de depart : officiel/antigravity-A (9d5e621), conversation neuve, un seul prompt (M-1)
+
+Tests de l'auteur : 36 lances, 36 reussis (attendu : 36)
+Tests de l'outil  : 24 lances, 0 echecs (17 + 7 ajoutes)
+Duree : 2026-12-20 12:48:39 -> 12:52:24 (3 min 45 s)
+Donnees du niveau 2 relues : grille, reserve, 30 coups, objectifs B = 15 et E = 15 conformes au prompt
+Lancement sur une copie (captures/lancement-00s.png) : niveau 1 inchange (grille de la section 4.6, 42 coups, A = 18, C = 22, score 0)
+Niveau 2 et bouton Suivant non joues a la main (verifies par les tests de l'outil)

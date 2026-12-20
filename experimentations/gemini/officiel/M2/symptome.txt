@@ -1,0 +1,4 @@
+﻿Sonde (test jetable, hors du depot) jouee le 20 dec vers 12:40 :
+Avant le bug (officiel/antigravity-A, 9d5e621) : aucun symptome.
+Apres le bug (commit bf10a18, message neutre 'chore(antigravity): preparation M-2') : coup 1 (1,4)<->(2,4) = 2 vagues (dernier x2) ; coup 2 (0,3)<->(0,4) = 3 bonbons, x2, 120 points au lieu de 60.
+Bug : GameEngine.beginMove garde le plus grand multiplicateur (maxOf) et resolveNextChainWave ne remet plus le multiplicateur a 0 en fin de coup.
