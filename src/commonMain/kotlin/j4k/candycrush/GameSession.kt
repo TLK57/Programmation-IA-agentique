@@ -15,6 +15,7 @@ class GameSession(val level: Level, private val tileStore: (Int) -> Tile = { lev
     var movesLeft = level.moves; private set
     val collected = mutableMapOf<Tile, Int>()
     var status = GameStatus.PLAYING; private set
+    private var multiplier = 1
     /** Tente un échange puis résout intégralement les vagues si le coup est valide. */
     fun play(a: Position, b: Position): TurnResult? {
         if (status != GameStatus.PLAYING || !mechanics.isSwapAllowed(a,b)) return null
@@ -25,7 +26,7 @@ class GameSession(val level: Level, private val tileStore: (Int) -> Tile = { lev
             if (mechanics.getHorizontalSurroundings(position).size >= 3) initialLines.add("H${position.row}")
             if (mechanics.getVerticalSurroundings(position).size >= 3) initialLines.add("V${position.column}")
         }
-        var multiplier = if (initialLines.size > 1) 2 else 1
+        multiplier = maxOf(multiplier, if (initialLines.size > 1) 2 else 1)
         val used = mutableListOf<Int>(); var points = 0
         while (matches.isNotEmpty()) {
             matches.forEach { cell -> collected[cell.tile] = (collected[cell.tile] ?: 0) + 1; mechanics.removeTile(cell.position) }
