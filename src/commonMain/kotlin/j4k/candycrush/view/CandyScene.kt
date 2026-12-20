@@ -25,9 +25,11 @@ import com.soywiz.korev.Key
 import com.soywiz.korim.bitmap.slice
 import com.soywiz.korim.color.Colors
 import com.soywiz.korim.color.RGBA
+import com.soywiz.korim.font.BitmapFont
 import com.soywiz.korim.text.TextAlignment
 import com.soywiz.korio.async.launchImmediately
 import com.soywiz.korma.geom.Point
+import com.soywiz.korma.geom.Rectangle
 import com.soywiz.korma.interpolation.Easing
 import j4k.candycrush.GameEngine
 import j4k.candycrush.math.PositionGrid
@@ -190,22 +192,20 @@ class CandyScene : Scene() {
             objectiveTexts[objective.tile] = counterText
         }
 
-        scoreText = root.text(
-            text = "0",
+        scoreText = createHudText(
+            parent = root,
+            initialText = engine.score.toString(),
             textSize = SCORE_TEXT_SIZE,
-            font = assets.largeFont,
-            alignment = TextAlignment.MIDDLE_CENTER
-        ) {
-            position(SCORE_X, SCORE_Y)
-        }
+            font = assets.largeFont
+        )
+        positionScoreText(scoreText)
 
-        multiplierText = root.text(
-            text = "",
+        multiplierText = createHudText(
+            parent = root,
+            initialText = "",
             textSize = MULTIPLIER_TEXT_SIZE,
-            font = assets.largeFont,
-            alignment = TextAlignment.MIDDLE_CENTER
-        ) {
-            position(SCORE_X, MULTIPLIER_Y)
+            font = assets.largeFont
+        ).apply {
             alpha = 0.0
             visible = false
         }
@@ -484,6 +484,7 @@ class CandyScene : Scene() {
     private fun showMultiplierBanner(multiplier: Int) {
         multiplierPopupJob?.cancel()
         multiplierText.text = "x$multiplier"
+        positionMultiplierText(multiplierText)
         multiplierText.alpha = 1.0
         multiplierText.visible = true
 
@@ -573,6 +574,7 @@ class CandyScene : Scene() {
     private fun refreshHud() {
         movesText.text = engine.movesLeft.toString()
         scoreText.text = engine.score.toString()
+        positionScoreText(scoreText)
         for (objective in engine.objectives) {
             objectiveTexts[objective.tile]?.text = engine.remainingObjective(objective.tile).toString()
         }
@@ -609,11 +611,94 @@ class CandyScene : Scene() {
         private const val OBJECTIVES_START_X = 262.0
         private const val OBJECTIVES_SPACING_X = 104.0
 
-        private const val SCORE_X = 586.0
-        private const val SCORE_Y = 82.0
-        private const val SCORE_TEXT_SIZE = 74.0
-        private const val MULTIPLIER_Y = 162.0
-        private const val MULTIPLIER_TEXT_SIZE = 70.0
+        internal const val SCORE_X = 566.0
+        internal const val SCORE_CENTER_Y = 75.0
+        internal const val SCORE_TEXT_SIZE = 74.0
+        internal const val MULTIPLIER_CENTER_Y = 155.0
+        internal const val MULTIPLIER_TEXT_SIZE = 70.0
+        internal const val SCORE_RIGHT_MARGIN = 20.0
+        internal const val SCORE_LEFT_MARGIN = 16.0
+        internal const val SCORE_MIN_LEFT =
+            OBJECTIVES_START_X + OBJECTIVES_SPACING_X + HUD_ICON_SIZE / 2.0 + SCORE_LEFT_MARGIN
+        internal const val SCORE_MAX_RIGHT = SettingsMenuView.MENU_X - SCORE_RIGHT_MARGIN
+
+        internal fun createHudText(
+            parent: Container,
+            initialText: String,
+            textSize: Double,
+            font: BitmapFont
+        ): Text = parent.text(
+            text = initialText,
+            textSize = textSize,
+            font = font,
+            alignment = TextAlignment.TOP_LEFT
+        )
+
+        internal fun positionScoreText(textView: Text) {
+            positionHudText(
+                textView = textView,
+                centerX = SCORE_X,
+                centerY = SCORE_CENTER_Y,
+                minLeftX = SCORE_MIN_LEFT,
+                maxRightX = SCORE_MAX_RIGHT
+            )
+        }
+
+        internal fun positionMultiplierText(textView: Text) {
+            positionHudText(
+                textView = textView,
+                centerX = SCORE_X,
+                centerY = MULTIPLIER_CENTER_Y,
+                minLeftX = SCORE_MIN_LEFT,
+                maxRightX = SCORE_MAX_RIGHT
+            )
+        }
+
+        internal fun positionHudText(
+            textView: Text,
+            centerX: Double,
+            centerY: Double,
+            minLeftX: Double? = null,
+            maxRightX: Double? = null
+        ) {
+            if (textView.text.isEmpty()) return
+            textView.scale = 1.0
+            val glyphBounds = measureGlyphBounds(textView)
+            if (glyphBounds.width <= 0.0 || glyphBounds.height <= 0.0) return
+
+            if (minLeftX != null && maxRightX != null) {
+                val maxWidth = (maxRightX - minLeftX).coerceAtLeast(1.0)
+                if (glyphBounds.width > maxWidth) {
+                    textView.scale = maxWidth / glyphBounds.width
+                }
+            }
+
+            val scale = textView.scale
+            val scaledWidth = glyphBounds.width * scale
+            val scaledHeight = glyphBounds.height * scale
+
+            var targetLeft = centerX - scaledWidth / 2.0
+            if (maxRightX != null && targetLeft + scaledWidth > maxRightX) {
+                targetLeft = maxRightX - scaledWidth
+            }
+            if (minLeftX != null && targetLeft < minLeftX) {
+                targetLeft = minLeftX
+            }
+            val targetTop = centerY - scaledHeight / 2.0
+
+            textView.x = targetLeft - glyphBounds.x * scale
+            textView.y = targetTop - glyphBounds.y * scale
+        }
+
+        internal fun measureGlyphBounds(textView: Text): Rectangle {
+            val glyphContainer = textView.firstChild as? Container
+            val rect = Rectangle()
+            return if (glyphContainer != null && glyphContainer.numChildren > 0) {
+                glyphContainer.getLocalBounds(rect)
+            } else {
+                textView.getLocalBounds(rect)
+            }
+        }
 
         private const val DROP_SECONDS_PER_ROW = 0.30
         private const val POPUP_RISE_DISTANCE = 60.0
