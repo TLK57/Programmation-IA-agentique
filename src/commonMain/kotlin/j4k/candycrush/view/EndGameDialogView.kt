@@ -7,6 +7,7 @@ import com.soywiz.korge.input.onOver
 import com.soywiz.korge.input.onUp
 import com.soywiz.korge.view.Container
 import com.soywiz.korge.view.Image
+import com.soywiz.korge.view.NinePatchEx
 import com.soywiz.korge.view.Text
 import com.soywiz.korge.view.anchor
 import com.soywiz.korge.view.centerOn
@@ -15,6 +16,7 @@ import com.soywiz.korge.view.filter.filter
 import com.soywiz.korge.view.image
 import com.soywiz.korge.view.ninePatch
 import com.soywiz.korge.view.position
+import com.soywiz.korge.view.size
 import com.soywiz.korge.view.solidRect
 import com.soywiz.korge.view.text
 import com.soywiz.korim.bitmap.slice
@@ -25,17 +27,21 @@ import com.soywiz.korma.geom.Matrix3D
 
 /**
  * Fenêtre modale affichée en fin de partie (victoire ou défaite) avec les boutons
- * « Rejouer » et « Nouvelle grille ».
+ * « Rejouer », « Nouvelle grille » et, le cas échéant, « Suivant ».
  */
 class EndGameDialogView(
     private val resources: CandyResources,
-    virtualWidth: Double,
-    virtualHeight: Double,
+    private val virtualWidth: Double,
+    private val virtualHeight: Double,
     private val onReplay: () -> Unit,
-    private val onNewGrid: () -> Unit
+    private val onNewGrid: () -> Unit,
+    private val onNextLevel: () -> Unit = {}
 ) : Container() {
 
+    private val boxContainer: Container
+    private val boxBackground: NinePatchEx
     private val titleText: Text
+    private val nextButton: Container
 
     init {
         visible = false
@@ -48,12 +54,12 @@ class EndGameDialogView(
         val boxX = (virtualWidth - DIALOG_WIDTH) / 2.0
         val boxY = (virtualHeight - DIALOG_HEIGHT) / 2.0
 
-        val boxContainer = Container().apply {
+        boxContainer = Container().apply {
             position(boxX, boxY)
         }
         addChild(boxContainer)
 
-        boxContainer.ninePatch(resources.messageBox, DIALOG_WIDTH, DIALOG_HEIGHT)
+        boxBackground = boxContainer.ninePatch(resources.messageBox, DIALOG_WIDTH, DIALOG_HEIGHT)
 
         titleText = boxContainer.text(
             text = "Bravo !",
@@ -79,11 +85,30 @@ class EndGameDialogView(
             centerY = 300.0,
             onAction = onNewGrid
         )
+
+        nextButton = createActionButton(
+            parent = boxContainer,
+            label = "Suivant",
+            textSize = 38.0,
+            centerY = 395.0,
+            onAction = onNextLevel
+        ).apply {
+            visible = false
+        }
     }
 
-    /** Affiche l'écran de fin adapté à l'issue de la partie ([won]). */
-    fun show(won: Boolean) {
+    /** Affiche l'écran de fin adapté à l'issue de la partie ([won]) et à l'existence d'un niveau suivant ([showNextLevel]). */
+    fun show(won: Boolean, showNextLevel: Boolean = false) {
+        val displayNextButton = won && showNextLevel
         titleText.text = if (won) "Bravo !" else "Perdu !"
+        nextButton.visible = displayNextButton
+
+        val dialogHeight = if (displayNextButton) DIALOG_HEIGHT_WITH_NEXT else DIALOG_HEIGHT
+        boxBackground.size(DIALOG_WIDTH, dialogHeight)
+        boxContainer.position(
+            (virtualWidth - DIALOG_WIDTH) / 2.0,
+            (virtualHeight - dialogHeight) / 2.0
+        )
         visible = true
     }
 
@@ -98,7 +123,7 @@ class EndGameDialogView(
         textSize: Double,
         centerY: Double,
         onAction: () -> Unit
-    ) {
+    ): Container {
         val buttonContainer = Container().apply {
             position(DIALOG_WIDTH / 2.0, centerY)
         }
@@ -135,11 +160,13 @@ class EndGameDialogView(
         buttonContainer.onClick {
             onAction()
         }
+        return buttonContainer
     }
 
     companion object {
         private const val DIALOG_WIDTH = 440.0
         private const val DIALOG_HEIGHT = 380.0
+        private const val DIALOG_HEIGHT_WITH_NEXT = 475.0
         private const val BUTTON_WIDTH = 276.0
         private const val BUTTON_HEIGHT = 82.0
         private const val TITLE_TEXT_SIZE = 62.0

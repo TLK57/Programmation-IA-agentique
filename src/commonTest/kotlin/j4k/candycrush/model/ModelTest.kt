@@ -153,4 +153,66 @@ class ModelTest {
             level.tileObjectives
         )
     }
+
+    @Test
+    fun testLevel2DimensionsObjectivesGridAndReserve() {
+        val level = Level2.create { Tile.A }
+        assertEquals(6, level.field.columnsSize)
+        assertEquals(8, level.field.rowSize)
+        assertEquals(30, level.maxMoves)
+        assertEquals(
+            listOf(Level.TileObjective(Tile.B, 15), Level.TileObjective(Tile.E, 15)),
+            level.tileObjectives
+        )
+
+        assertEquals(
+            """
+            [C, B, D, A, A, E]
+            [A, C, E, A, E, B]
+            [A, A, D, D, A, B]
+            [E, D, A, E, A, E]
+            [A, E, E, D, B, A]
+            [E, B, C, D, B, E]
+            [A, E, C, E, A, E]
+            [E, B, A, E, A, A]
+            """.trimIndent(),
+            level.field.toString()
+        )
+        assertEquals(
+            """
+            [E, B, D, E, D, C]
+            [D, E, D, C, C, B]
+            """.trimIndent(),
+            level.reserve.toString()
+        )
+
+        // Aucun alignement initial dans la grille du niveau 2
+        val mechanics = j4k.candycrush.GameMechanics(level.field)
+        for (r in 0 until level.field.rowSize) {
+            for (c in 0 until level.field.columnsSize) {
+                assertFalse(mechanics.isInRowWithThree(Position(c, r)))
+            }
+        }
+
+        // Consommation de la réserve colonne 0 (bas vers haut : D puis E, puis fallback A)
+        assertEquals(Tile.D, level.getNextTile(0))
+        assertEquals(Tile.E, level.getNextTile(0))
+        assertEquals(Tile.A, level.getNextTile(0))
+    }
+
+    @Test
+    fun testLevelCatalogOrder() {
+        val factories = LevelCatalog.defaultLevels()
+        assertEquals(2, factories.size)
+
+        val level1 = factories[0]()
+        assertEquals(5, level1.field.columnsSize)
+        assertEquals(9, level1.field.rowSize)
+        assertEquals(42, level1.maxMoves)
+
+        val level2 = factories[1]()
+        assertEquals(6, level2.field.columnsSize)
+        assertEquals(8, level2.field.rowSize)
+        assertEquals(30, level2.maxMoves)
+    }
 }

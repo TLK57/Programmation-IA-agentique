@@ -11,6 +11,7 @@ import com.soywiz.korge.tween.tween
 import com.soywiz.korge.view.Container
 import com.soywiz.korge.view.Image
 import com.soywiz.korge.view.SContainer
+import com.soywiz.korge.view.SolidRect
 import com.soywiz.korge.view.Text
 import com.soywiz.korge.view.View
 import com.soywiz.korge.view.anchor
@@ -19,6 +20,7 @@ import com.soywiz.korge.view.container
 import com.soywiz.korge.view.image
 import com.soywiz.korge.view.position
 import com.soywiz.korge.view.roundRect
+import com.soywiz.korge.view.size
 import com.soywiz.korge.view.solidRect
 import com.soywiz.korge.view.text
 import com.soywiz.korev.Key
@@ -32,7 +34,6 @@ import com.soywiz.korma.interpolation.Easing
 import j4k.candycrush.GameEngine
 import j4k.candycrush.math.PositionGrid
 import j4k.candycrush.math.PositionGrid.Position
-import j4k.candycrush.model.StandardLevel
 import j4k.candycrush.model.Tile
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -51,19 +52,17 @@ import kotlin.math.hypot
 class CandyScene : Scene() {
 
     private val engine = GameEngine()
-    private val positionGrid = PositionGrid(
-        x = GRID_X,
-        y = GRID_Y,
-        columns = StandardLevel.COLUMNS,
-        rows = StandardLevel.ROWS,
-        tileSize = TILE_SIZE
-    )
+    private lateinit var boardLayout: BoardLayout
+    private lateinit var positionGrid: PositionGrid
 
     private lateinit var assets: CandyResources
     private lateinit var audio: AudioController
     private lateinit var sceneScope: CoroutineScope
+    private lateinit var boardHost: Container
     private lateinit var boardLayer: Container
     private lateinit var effectsLayer: Container
+    private lateinit var objectivesContainer: Container
+    private lateinit var gridHitArea: SolidRect
     private lateinit var settingsMenu: SettingsMenuView
     private lateinit var endGameDialog: EndGameDialogView
 
@@ -73,7 +72,7 @@ class CandyScene : Scene() {
     private val objectiveIcons = mutableMapOf<Tile, Image>()
     private val objectiveTexts = mutableMapOf<Tile, Text>()
 
-    private val tileViews = Array(StandardLevel.ROWS) { arrayOfNulls<Image>(StandardLevel.COLUMNS) }
+    private var tileViews: Array<Array<Image?>> = emptyArray()
 
     private var isAnimating: Boolean = false
     private var isDragging: Boolean = false
@@ -95,35 +94,17 @@ class CandyScene : Scene() {
             scaledHeight = VIRTUAL_HEIGHT
         }
 
-        // Panneau blanc translucide derrière la grille (Figure 1 / Figure 5)
-        roundRect(
-            width = PANEL_WIDTH,
-            height = PANEL_HEIGHT,
-            rx = PANEL_CORNER_RADIUS,
-            fill = RGBA(255, 255, 255, 200)
-        ) {
-            position(PANEL_X, PANEL_Y)
-        }
-
-        val clipArea = clipContainer(PANEL_WIDTH, PANEL_HEIGHT) {
-            position(PANEL_X, PANEL_Y)
-        }
-        boardLayer = clipArea.container {
-            position(-PANEL_X, -PANEL_Y)
-        }
-
+        boardHost = container()
         effectsLayer = container()
 
         buildHud(this)
 
-        // Zone de capture des appuis sur la grille
-        val gridHitArea = solidRect(
-            width = (StandardLevel.COLUMNS * TILE_SIZE).toDouble(),
-            height = (StandardLevel.ROWS * TILE_SIZE).toDouble(),
+        // Zone de capture des appuis sur la grille (redimensionnée selon le niveau courant)
+        gridHitArea = solidRect(
+            width = 1.0,
+            height = 1.0,
             color = Colors.TRANSPARENT_BLACK
-        ) {
-            position(GRID_X.toDouble(), GRID_Y.toDouble())
-        }
+        )
 
         settingsMenu = SettingsMenuView(
             resources = assets,
@@ -138,12 +119,12 @@ class CandyScene : Scene() {
             virtualWidth = VIRTUAL_WIDTH,
             virtualHeight = VIRTUAL_HEIGHT,
             onReplay = { performRestart() },
-            onNewGrid = { performShuffle() }
+            onNewGrid = { performShuffle() },
+            onNextLevel = { performNextLevel() }
         )
         addChild(endGameDialog)
 
-        rebuildBoardViews()
-        refreshHud()
+        configureLevelViews()
 
         wireGridGestures(this, gridHitArea)
         wireDebugKeys(this)
@@ -166,29 +147,7 @@ class CandyScene : Scene() {
             position(MOVES_HUD_X, HUD_COUNTER_Y)
         }
 
-        engine.objectives.forEachIndexed { index, objective ->
-            val iconX = OBJECTIVES_START_X + index * OBJECTIVES_SPACING_X
-            val sprite = assets.spriteFor(objective.tile, debugLetterMode)
-            if (sprite != null) {
-                val icon = root.image(sprite) {
-                    anchor(0.5, 0.5)
-                    scaledWidth = HUD_ICON_SIZE
-                    scaledHeight = HUD_ICON_SIZE
-                    position(iconX, HUD_ICON_Y)
-                }
-                objectiveIcons[objective.tile] = icon
-            }
-
-            val counterText = root.text(
-                text = engine.remainingObjective(objective.tile).toString(),
-                textSize = HUD_COUNTER_SIZE,
-                font = assets.smallFont,
-                alignment = TextAlignment.MIDDLE_CENTER
-            ) {
-                position(iconX, HUD_COUNTER_Y)
-            }
-            objectiveTexts[objective.tile] = counterText
-        }
+        objectivesContainer = root.container()
 
         scoreText = root.text(
             text = "0",
@@ -211,6 +170,69 @@ class CandyScene : Scene() {
         }
     }
 
+    private fun rebuildObjectiveHud() {
+        objectivesContainer.removeChildren()
+        objectiveIcons.clear()
+        objectiveTexts.clear()
+
+        engine.objectives.forEachIndexed { index, objective ->
+            val iconX = OBJECTIVES_START_X + index * OBJECTIVES_SPACING_X
+            val sprite = assets.spriteFor(objective.tile, debugLetterMode)
+            if (sprite != null) {
+                val icon = objectivesContainer.image(sprite) {
+                    anchor(0.5, 0.5)
+                    scaledWidth = HUD_ICON_SIZE
+                    scaledHeight = HUD_ICON_SIZE
+                    position(iconX, HUD_ICON_Y)
+                }
+                objectiveIcons[objective.tile] = icon
+            }
+
+            val counterText = objectivesContainer.text(
+                text = engine.remainingObjective(objective.tile).toString(),
+                textSize = HUD_COUNTER_SIZE,
+                font = assets.smallFont,
+                alignment = TextAlignment.MIDDLE_CENTER
+            ) {
+                position(iconX, HUD_COUNTER_Y)
+            }
+            objectiveTexts[objective.tile] = counterText
+        }
+    }
+
+    private fun configureLevelViews() {
+        val columns = engine.field.columnsSize
+        val rows = engine.field.rowSize
+        boardLayout = BoardLayout.forGrid(columns, rows)
+        positionGrid = boardLayout.toPositionGrid()
+        tileViews = Array(rows) { arrayOfNulls<Image>(columns) }
+
+        boardHost.removeChildren()
+        // Panneau blanc translucide derrière la grille (Figure 1 / Figure 5)
+        boardHost.roundRect(
+            width = boardLayout.panelWidth,
+            height = boardLayout.panelHeight,
+            rx = boardLayout.panelCornerRadius,
+            fill = RGBA(255, 255, 255, 200)
+        ) {
+            position(boardLayout.panelX, boardLayout.panelY)
+        }
+
+        val clipArea = boardHost.clipContainer(boardLayout.panelWidth, boardLayout.panelHeight) {
+            position(boardLayout.panelX, boardLayout.panelY)
+        }
+        boardLayer = clipArea.container {
+            position(-boardLayout.panelX, -boardLayout.panelY)
+        }
+
+        gridHitArea.size(boardLayout.gridWidth.toDouble(), boardLayout.gridHeight.toDouble())
+        gridHitArea.position(boardLayout.gridX.toDouble(), boardLayout.gridY.toDouble())
+
+        rebuildObjectiveHud()
+        rebuildBoardViews()
+        refreshHud()
+    }
+
     private fun wireGridGestures(root: SContainer, gridHitArea: View) {
         gridHitArea.onDown {
             if (isAnimating || endGameDialog.visible) return@onDown
@@ -230,7 +252,7 @@ class CandyScene : Scene() {
             val startCell = dragStartCell ?: return@onMove
             val pos = root.localMouseXY(views)
             val distance = hypot(pos.x - dragStartX, pos.y - dragStartY)
-            if (distance >= TILE_SIZE) {
+            if (distance >= positionGrid.tileSize) {
                 val endCell = positionGrid.getField(pos.x.toInt(), pos.y.toInt())
                 cancelDrag()
                 handleSwapAttempt(startCell, endCell)
@@ -323,7 +345,10 @@ class CandyScene : Scene() {
         }
 
         if (engine.status != GameEngine.GameStatus.PLAYING) {
-            endGameDialog.show(won = engine.status == GameEngine.GameStatus.WON)
+            endGameDialog.show(
+                won = engine.status == GameEngine.GameStatus.WON,
+                showNextLevel = engine.canAdvanceToNextLevel()
+            )
         }
     }
 
@@ -408,8 +433,8 @@ class CandyScene : Scene() {
             val sprite = assets.spriteFor(insertMove.tile, debugLetterMode)
             val newView = boardLayer.image(sprite ?: assets.movesIcon.slice()) {
                 anchor(0.5, 0.5)
-                scaledWidth = CANDY_DISPLAY_SIZE
-                scaledHeight = CANDY_DISPLAY_SIZE
+                scaledWidth = boardLayout.candyDisplaySize
+                scaledHeight = boardLayout.candyDisplaySize
                 position(spawnPoint.x, spawnPoint.y)
                 alpha = 0.0
             }
@@ -502,6 +527,13 @@ class CandyScene : Scene() {
         }
     }
 
+    private fun performNextLevel() {
+        cancelPendingAnimationsAndPopups()
+        if (!engine.loadNextLevel()) return
+        endGameDialog.hide()
+        configureLevelViews()
+    }
+
     private fun performRestart() {
         cancelPendingAnimationsAndPopups()
         engine.restart()
@@ -532,16 +564,16 @@ class CandyScene : Scene() {
 
     private fun rebuildBoardViews() {
         boardLayer.removeChildren()
-        for (row in 0 until StandardLevel.ROWS) {
-            for (column in 0 until StandardLevel.COLUMNS) {
+        for (row in 0 until engine.field.rowSize) {
+            for (column in 0 until engine.field.columnsSize) {
                 val tile = engine.field[column, row]
                 if (tile.isTile()) {
                     val center = cellCenter(column, row)
                     val sprite = assets.spriteFor(tile, debugLetterMode)
                     val view = boardLayer.image(sprite ?: assets.movesIcon.slice()) {
                         anchor(0.5, 0.5)
-                        scaledWidth = CANDY_DISPLAY_SIZE
-                        scaledHeight = CANDY_DISPLAY_SIZE
+                        scaledWidth = boardLayout.candyDisplaySize
+                        scaledHeight = boardLayout.candyDisplaySize
                         position(center.x, center.y)
                     }
                     tileViews[row][column] = view
@@ -553,8 +585,8 @@ class CandyScene : Scene() {
     }
 
     private fun refreshAllSprites() {
-        for (row in 0 until StandardLevel.ROWS) {
-            for (column in 0 until StandardLevel.COLUMNS) {
+        for (row in 0 until engine.field.rowSize) {
+            for (column in 0 until engine.field.columnsSize) {
                 val tile = engine.field[column, row]
                 val sprite = assets.spriteFor(tile, debugLetterMode)
                 if (sprite != null) {
@@ -580,26 +612,12 @@ class CandyScene : Scene() {
 
     private fun cellCenter(column: Int, row: Int): Point {
         val topLeft = positionGrid.getPosition(column, row)
-        return Point(topLeft.x + TILE_SIZE / 2.0, topLeft.y + TILE_SIZE / 2.0)
+        return Point(topLeft.x + positionGrid.tileSize / 2.0, topLeft.y + positionGrid.tileSize / 2.0)
     }
 
     companion object {
-        const val VIRTUAL_WIDTH = 810.0
-        const val VIRTUAL_HEIGHT = 1440.0
-
-        private const val TILE_SIZE = 120
-        private const val CANDY_FILL_RATIO = 0.85
-        private const val CANDY_DISPLAY_SIZE = TILE_SIZE * CANDY_FILL_RATIO
-
-        private const val GRID_X = (810 - StandardLevel.COLUMNS * TILE_SIZE) / 2
-        private const val GRID_Y = 250
-
-        private const val PANEL_PADDING = 35.0
-        private const val PANEL_X = GRID_X - PANEL_PADDING
-        private const val PANEL_Y = GRID_Y - PANEL_PADDING
-        private const val PANEL_WIDTH = StandardLevel.COLUMNS * TILE_SIZE + PANEL_PADDING * 2.0
-        private const val PANEL_HEIGHT = StandardLevel.ROWS * TILE_SIZE + PANEL_PADDING * 2.0
-        private const val PANEL_CORNER_RADIUS = 45.0
+        const val VIRTUAL_WIDTH = BoardLayout.VIRTUAL_WIDTH
+        const val VIRTUAL_HEIGHT = BoardLayout.VIRTUAL_HEIGHT
 
         private const val HUD_ICON_SIZE = 62.0
         private const val HUD_ICON_Y = 74.0

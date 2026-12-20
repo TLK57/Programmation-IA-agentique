@@ -2,6 +2,8 @@ package j4k.candycrush
 
 import j4k.candycrush.math.PositionGrid.Position
 import j4k.candycrush.model.Level
+import j4k.candycrush.model.Level2
+import j4k.candycrush.model.StandardLevel
 import j4k.candycrush.model.Tile
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -203,6 +205,101 @@ class GameEngineTest {
         assertEquals(3, engine.remainingObjective(Tile.A))
         assertEquals("[A, B, A]\n[D, A, E]", engine.field.toString())
         assertEquals("[C, C, C]", engine.level.reserve.toString())
+    }
+
+    @Test
+    fun testLevelProgressionWinNextAndReplayCurrentLevel() {
+        val tail = cyclingTiles(Tile.C, Tile.D)
+        val level1Factory = {
+            Level(
+                levelData = "[A, B, A]\n[D, A, E]",
+                reserveData = null,
+                maxMoves = 2,
+                tileObjectives = listOf(Level.TileObjective(Tile.A, 3)),
+                randomTileProvider = tail
+            )
+        }
+        val level2Factory = {
+            Level(
+                levelData = "[B, E, B, D]\n[C, B, C, E]",
+                reserveData = "[E, E, E, E]",
+                maxMoves = 4,
+                tileObjectives = listOf(Level.TileObjective(Tile.B, 3)),
+                randomTileProvider = tail
+            )
+        }
+
+        val engine = GameEngine(listOf(level1Factory, level2Factory), tail)
+        assertEquals(1, engine.currentLevelNumber)
+        assertTrue(engine.hasNextLevel)
+        assertFalse(engine.canAdvanceToNextLevel())
+
+        // Victoire sur le niveau 1 -> bouton « Suivant » disponible
+        val win1 = engine.playMove(Position(1, 0), Position(1, 1))
+        assertTrue(win1.valid)
+        assertEquals(GameEngine.GameStatus.WON, engine.status)
+        assertTrue(engine.canAdvanceToNextLevel())
+
+        // « Suivant » charge le niveau 2 et réinitialise score/coups/objectifs
+        assertTrue(engine.loadNextLevel())
+        assertEquals(2, engine.currentLevelNumber)
+        assertFalse(engine.hasNextLevel)
+        assertFalse(engine.canAdvanceToNextLevel())
+        assertEquals(GameEngine.GameStatus.PLAYING, engine.status)
+        assertEquals(4, engine.movesLeft)
+        assertEquals(0, engine.score)
+        assertEquals(3, engine.remainingObjective(Tile.B))
+
+        // Victoire sur le niveau 2 -> pas de niveau suivant
+        val win2 = engine.playMove(Position(1, 0), Position(1, 1))
+        assertTrue(win2.valid)
+        assertEquals(GameEngine.GameStatus.WON, engine.status)
+        assertFalse(engine.canAdvanceToNextLevel())
+        assertFalse(engine.loadNextLevel())
+
+        // « Rejouer » recommence bien le niveau 2 en cours (pas le niveau 1)
+        engine.restart()
+        assertEquals(2, engine.currentLevelNumber)
+        assertEquals(GameEngine.GameStatus.PLAYING, engine.status)
+        assertEquals(4, engine.movesLeft)
+        assertEquals(0, engine.score)
+        assertEquals(3, engine.remainingObjective(Tile.B))
+        assertEquals("[B, E, B, D]\n[C, B, C, E]", engine.field.toString())
+        assertEquals("[E, E, E, E]", engine.level.reserve.toString())
+    }
+
+    @Test
+    fun testDefaultEngineTransitionsFromStandardLevelToLevel2() {
+        val sequence = cyclingTiles(Tile.A, Tile.B, Tile.C, Tile.D, Tile.E)
+        val engine = GameEngine(randomTileProvider = sequence)
+
+        assertEquals(1, engine.currentLevelNumber)
+        assertEquals(StandardLevel.COLUMNS, engine.field.columnsSize)
+        assertEquals(StandardLevel.ROWS, engine.field.rowSize)
+        assertEquals(StandardLevel.MAX_MOVES, engine.movesLeft)
+        assertTrue(engine.hasNextLevel)
+
+        assertTrue(engine.loadNextLevel())
+        assertEquals(2, engine.currentLevelNumber)
+        assertEquals(Level2.COLUMNS, engine.field.columnsSize)
+        assertEquals(Level2.ROWS, engine.field.rowSize)
+        assertEquals(Level2.MAX_MOVES, engine.movesLeft)
+        assertEquals(15, engine.remainingObjective(Tile.B))
+        assertEquals(15, engine.remainingObjective(Tile.E))
+        assertFalse(engine.hasNextLevel)
+
+        // Mélanger sur le niveau 2 conserve la grille 6x8 et réinitialise les compteurs du niveau 2
+        engine.shuffle()
+        assertEquals(6, engine.field.columnsSize)
+        assertEquals(8, engine.field.rowSize)
+        assertEquals(30, engine.movesLeft)
+        assertEquals(15, engine.remainingObjective(Tile.B))
+        assertEquals(15, engine.remainingObjective(Tile.E))
+        for (r in 0 until engine.field.rowSize) {
+            for (c in 0 until engine.field.columnsSize) {
+                assertFalse(engine.mechanics.isInRowWithThree(Position(c, r)))
+            }
+        }
     }
 
     private fun cyclingTiles(vararg pattern: Tile): () -> Tile {

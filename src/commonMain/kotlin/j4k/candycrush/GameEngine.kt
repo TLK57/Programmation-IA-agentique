@@ -3,7 +3,7 @@ package j4k.candycrush
 import j4k.candycrush.math.PositionGrid.Position
 import j4k.candycrush.model.GameField
 import j4k.candycrush.model.Level
-import j4k.candycrush.model.StandardLevel
+import j4k.candycrush.model.LevelCatalog
 import j4k.candycrush.model.Tile
 import j4k.candycrush.model.TileCell
 
@@ -12,17 +12,38 @@ import j4k.candycrush.model.TileCell
  * score, multiplicateur, objectifs et condition de victoire ou défaite) indépendamment de l'affichage.
  */
 class GameEngine(
-    private val levelFactory: () -> Level = { StandardLevel.create() },
+    private val levelFactories: List<() -> Level>,
     private val randomTileProvider: () -> Tile = { Tile.randomTile() }
 ) {
+    /** Crée un moteur initialisé avec la suite officielle des niveaux (niveau 1 puis niveau 2). */
+    constructor(
+        randomTileProvider: () -> Tile = { Tile.randomTile() }
+    ) : this(
+        levelFactories = LevelCatalog.defaultLevels(randomTileProvider),
+        randomTileProvider = randomTileProvider
+    )
+
+    /** Crée un moteur initialisé avec une fabrique unique [levelFactory]. */
+    constructor(
+        levelFactory: () -> Level,
+        randomTileProvider: () -> Tile = { Tile.randomTile() }
+    ) : this(
+        levelFactories = listOf(levelFactory),
+        randomTileProvider = randomTileProvider
+    )
+
     /** Crée un moteur initialisé avec le niveau fourni [initialLevel]. */
     constructor(
         initialLevel: Level,
         randomTileProvider: () -> Tile = { Tile.randomTile() }
     ) : this(
-        levelFactory = createLevelCopyFactory(initialLevel, randomTileProvider),
+        levelFactories = listOf(createLevelCopyFactory(initialLevel, randomTileProvider)),
         randomTileProvider = randomTileProvider
     )
+
+    init {
+        require(levelFactories.isNotEmpty()) { "Au moins un niveau doit être fourni" }
+    }
 
     /** État global de la partie. */
     enum class GameStatus {
@@ -54,7 +75,18 @@ class GameEngine(
         val status: GameStatus
     )
 
-    var level: Level = levelFactory()
+    var currentLevelIndex: Int = 0
+        private set
+
+    /** Numéro (1-based) du niveau en cours. */
+    val currentLevelNumber: Int
+        get() = currentLevelIndex + 1
+
+    /** Indique s'il existe un niveau suivant après le niveau en cours. */
+    val hasNextLevel: Boolean
+        get() = currentLevelIndex + 1 < levelFactories.size
+
+    var level: Level = levelFactories[currentLevelIndex]()
         private set
 
     var mechanics: GameMechanics = GameMechanics(level.field)
@@ -158,11 +190,26 @@ class GameEngine(
         return MoveResult(valid = true, waves = waves, totalPointsEarned = totalPoints, status = status)
     }
 
+    /** Indique si le joueur a gagné le niveau en cours et peut passer au niveau suivant. */
+    fun canAdvanceToNextLevel(): Boolean =
+        status == GameStatus.WON && hasNextLevel
+
     /**
-     * Recharge le niveau d'origine (grille et réserve de départ) et remet tous les compteurs à zéro.
+     * Charge le niveau suivant s'il existe et réinitialise l'état de la partie.
+     * Retourne `true` si le changement de niveau a été effectué, `false` sinon.
+     */
+    fun loadNextLevel(): Boolean {
+        if (!hasNextLevel) return false
+        currentLevelIndex += 1
+        restart()
+        return true
+    }
+
+    /**
+     * Recharge le niveau en cours (grille et réserve de départ) et remet tous les compteurs à zéro.
      */
     fun restart() {
-        level = levelFactory()
+        level = levelFactories[currentLevelIndex]()
         mechanics = GameMechanics(level.field)
         resetCounters()
     }
