@@ -114,10 +114,7 @@ class GameEngine(
         collectAlignmentKeysAt(b, alignmentKeys)
 
         currentWaveNumber = 1
-        currentMultiplier = maxOf(
-            currentMultiplier,
-            if (alignmentKeys.size > 1) DOUBLE_INITIAL_MULTIPLIER else INITIAL_MULTIPLIER
-        )
+        currentMultiplier = if (alignmentKeys.size > 1) DOUBLE_INITIAL_MULTIPLIER else INITIAL_MULTIPLIER
 
         val matchedCells = (mechanics.getConnectedTiles(a) + mechanics.getConnectedTiles(b))
             .distinctBy { it.position }
@@ -133,6 +130,7 @@ class GameEngine(
         val matchedCells = findAllGridAlignments()
         if (matchedCells.isEmpty()) {
             currentWaveNumber = 0
+            currentMultiplier = 0
             updateGameStatus()
             return null
         }

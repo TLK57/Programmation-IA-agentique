@@ -92,6 +92,47 @@ class GameEngineTest {
     }
 
     @Test
+    fun testMultiplierResetsToOneOnNewMoveAfterChainReaction() {
+        // Exigence EF-18 : après un coup avec réaction en chaîne (ici 3 vagues : x1, x2, x3),
+        // le multiplicateur repart de zéro et la première vague du coup suivant vaut x1 (60 pts pour 3 bonbons).
+        val grid = """
+            [B, D, B]
+            [D, E, D]
+            [E, C, E]
+            [C, B, C]
+        """.trimIndent()
+        val reserve = """
+            [E, E, E]
+            [A, A, A]
+        """.trimIndent()
+        val deterministicTail = cyclingTiles(Tile.D, Tile.E, Tile.D, Tile.A, Tile.C, Tile.A)
+        val level = Level(
+            levelData = grid,
+            reserveData = reserve,
+            maxMoves = 5,
+            tileObjectives = listOf(Level.TileObjective(Tile.D, 10)),
+            randomTileProvider = deterministicTail
+        )
+        val engine = GameEngine(level, deterministicTail)
+
+        // Coup 1 : réaction en chaîne sur 3 vagues (x1 -> x2 -> x3)
+        val firstMove = engine.playMove(Position(1, 2), Position(1, 3))
+        assertTrue(firstMove.valid)
+        assertEquals(listOf(1, 2, 3), firstMove.waves.map { it.multiplier })
+        assertEquals(360, firstMove.totalPointsEarned)
+        assertEquals(0, engine.currentMultiplier)
+
+        // Coup 2 : simple alignement de 3 bonbons D en ligne 0 -> doit valoir x1 (60 pts), pas x3 (180 pts)
+        val secondMove = engine.playMove(Position(1, 0), Position(1, 1))
+        assertTrue(secondMove.valid)
+        assertEquals(1, secondMove.waves.size)
+        assertEquals(1, secondMove.waves[0].multiplier)
+        assertEquals(60, secondMove.waves[0].pointsEarned)
+        assertEquals(420, engine.score)
+        assertEquals(0, engine.currentMultiplier)
+    }
+
+    @Test
     fun testVictoryOnLastMoveTakesPrecedenceOverLoss() {
         val grid = """
             [A, B, A]
